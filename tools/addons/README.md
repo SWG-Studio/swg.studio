@@ -13,6 +13,7 @@ Contribute a kit item or feature directly to [SWG Studio](https://github.com/SWG
 2. Build from a clean checkout with the commands below. Lock package versions. Run as a non-root user on `0.0.0.0:8080`. Serve the tool at `/` and return HTTP 200 with `ok` at `/healthz`. Support a read-only filesystem with temporary writes under `/tmp`.
 3. Keep user files local and originals unchanged. Exclude game archives, extracted game data, private projects, agent links and secrets from commits, builds and logs. No privileged containers, Docker socket, host mounts or mandatory credentials.
 4. Use relative URLs for local assets. Document any outside requests. Provide keyboard controls, useful errors and a repeatable test with synthetic or freely distributable input. Describe what was tested and any limits.
+5. Document the [agent workflow](../../docs/agent.md). For an interactive workspace, provide a private, revocable **Connect Agent** link. Advertise only supported commands, start with read-only state inspection and validate edits against the same rules as the UI. Test disconnection and unavailable actions. The static starter supplies the container only.
 
 ## Check the container
 

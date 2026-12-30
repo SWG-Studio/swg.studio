@@ -1,5 +1,5 @@
 // What an agent reads when someone pastes a studio link into a chat.
-import { instructions, tools } from './tools.mjs'
+import { instructions, tools, workspaceGuide, workspaceTools } from './tools.mjs'
 
 function signature({ name, description, inputSchema: { properties, required } }) {
   const args = Object.entries(properties).map(([key, rule]) => {
@@ -9,7 +9,14 @@ function signature({ name, description, inputSchema: { properties, required } })
   return `- \`${name}(${args.join(', ')})\` ${description}`
 }
 
-export function guide(link, { open, live }) {
+export function guide(link, { open, live, workspace }) {
+  if(workspace)return [
+    '# SWG Studio',workspaceGuide(workspace),
+    'GET '+link+'/get_scene',
+    'Send POST requests with a JSON object to '+link+'/<tool>. Preview responses contain PNG bytes.',
+    ...workspaceTools(workspace).map(signature),
+    'HD texture guide https://github.com/SWG-Studio/hd-rerender#readme'
+  ].join('\n\n')
   const as = live ? '?as=Claude' : ''
   const quote = tool => live ? `'${link}/${tool}${as}'` : `${link}/${tool}`
   const local = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(link)

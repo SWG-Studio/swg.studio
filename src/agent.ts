@@ -491,7 +491,12 @@ declare global {
 }
 
 /** Keeps one private link open for agents. The link survives reloads until the user turns it off. */
+export type PortalBridge={
+  workspace:'home'|'world'|'scene'
+  execute:(command:Command)=>Promise<Record<string,unknown>>
+}
 export class AgentLink {
+  get workspace(){return 'workspace' in this.studio&&'execute' in this.studio?this.studio.workspace:undefined}
   state: AgentState = 'off'
   link = ''
   name = ''
@@ -510,7 +515,7 @@ export class AgentLink {
   private listeners = new Set<() => void>()
 
   /** A live session runs commands its own way and keeps no link of its own. */
-  constructor(private studio: Session, private live?: { secret: string, run: typeof applyCommand }) {
+  constructor(private studio: Session | PortalBridge, private live?: { secret: string, run: typeof applyCommand }) {
     this.secret = live?.secret ?? ''
 
     window.addEventListener('pagehide', () => {
@@ -582,7 +587,7 @@ export class AgentLink {
       if (!host.base) throw new Refused(500, host.error || 'The agent connection could not start.')
       this.base = host.base
     } else this.base = new URL('agent/', document.baseURI).href
-    const response = await this.post('open', {}, {}, false, signal)
+    const response = await this.post('open', this.workspace?{'X-Studio-Workspace':this.workspace}:{}, {}, false, signal)
     // A plain file server answers with a page.
     const { key, session } = await response.json().catch(() => ({}))
     if (!key) throw new Refused(404, '')
@@ -642,11 +647,12 @@ export class AgentLink {
         : this.note({ kind: 'action', tool: command.tool, args: brief(command.args), state: 'doing' })
       try {
         const file = command.file ? await (await this.post('file', headers, {}, false, signal)).blob() : undefined
-        const result: { file?: Blob } | Record<string, unknown> = command.tool === update ? this.share(command.args) : await (this.live?.run ?? applyCommand)(this.studio, command, pending => {
+        const result: { file?: Blob } | Record<string, unknown> = "execute" in this.studio ? await this.studio.execute(command) :
+          command.tool === update ? this.share(command.args) : await (this.live?.run ?? applyCommand)(this.studio, command, pending => {
           this.set({ pending })
           this.onNotice('Your agent prepared a package. Open the agent dialog to save it.')
         }, file)
-        const quiet = doing && command.tool === 'get_scene' && !this.chat.some(e => e.kind === 'instruction')
+        const quiet = !this.workspace && doing && command.tool === 'get_scene' && !this.chat.some(e => e.kind === 'instruction')
         body = result.file ?? { result: quiet ? { ...result, note: nudge } : result }
       } catch (e) {
         error = e instanceof Error ? e.message : String(e)

@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { answer, clientOf, legacy, modern, protocolOf } from './mcp.mjs'
 import { guide } from './guide.mjs'
-import { prepare, tools } from './tools.mjs'
+import { prepare, workspaceTools } from './tools.mjs'
 
 const MiB = 1024 * 1024
 const limits = { poll: 20000, idle: 45000, call: 50000, calls: 8, rooms: 1000, request: 2 * MiB, result: 16 * MiB, model: 128 * MiB, picture: 16 * MiB, transfers: 4 }
@@ -147,6 +147,8 @@ export function createRelay({ loopback = false, live } = {}) {
         if (!room && rooms.size >= limits.rooms) throw new HttpError(503, 'Too many studios are connected. Try again later.')
         room?.close('The studio was reloaded or opened in another tab. Look at the scene, then try again.')
         rooms.set(key, room = new Room(key))
+        const workspace=request.headers['x-studio-workspace']
+        if(['home','scene','world'].includes(workspace))room.workspace=workspace
         return reply(response, 200, { key, session: room.session }, cors)
       }
       if (!room) throw new HttpError(410, 'Session ended.')
@@ -192,6 +194,7 @@ export function createRelay({ loopback = false, live } = {}) {
   function direct(key) {
     return {
       open: rooms.has(key),
+      workspace: rooms.get(key)?.workspace,
       send: (name, args, file) => send(key, name, args, file),
       greet: client => {
         const room = rooms.get(key)
@@ -223,14 +226,15 @@ export function createRelay({ loopback = false, live } = {}) {
     // Older clients say their name once. Several agents can share a live link, so hand the name
     // back as the session id, which the client repeats on every call.
     const known = Buffer.from(String(request.headers['mcp-session-id'] ?? ''), 'hex').toString()
-    const { status, reply: result } = await answer(message, (name, args) => to.send(name, args, undefined, client || known))
+    const { status, reply: result } = await answer(message, (name, args) => to.send(name, args, undefined, client || known), to.workspace)
     reply(response, status, result, to.live && client && message.method === 'initialize' ? { 'Mcp-Session-Id': Buffer.from(nameOf(client)).toString('hex') } : {})
   }
 
   async function call(request, response, to, name, query) {
     const by = query.get('as') ?? undefined
     query.delete('as')
-    const found = tools.find(t => t.name === name)
+    const found = workspaceTools(to.workspace).find(t => t.name === name)
+    if(to.workspace && !found)throw new HttpError(404,'Tool unavailable in this workspace')
     if (request.method !== 'POST' && !(request.method === 'GET' && found?.annotations.readOnlyHint)) {
       throw new HttpError(405, 'Use POST with a JSON body.')
     }
@@ -260,7 +264,7 @@ export function createRelay({ loopback = false, live } = {}) {
     if (!found) throw new HttpError(404, `Unknown tool: ${name}`)
     const input = request.method === 'GET' ? Object.fromEntries(query) : parse(await body(request, limits.request))
     let args
-    try { args = prepare(name, input) } catch (error) { throw new HttpError(400, error.message) }
+    try { args = prepare(name, input, to.workspace) } catch (error) { throw new HttpError(400, error.message) }
     const result = await to.send(name, args, undefined, by)
     if (typeof result.png === 'string') {
       return reply(response, 200, Buffer.from(result.png.replace(/^data:image\/png;base64,/, ''), 'base64'), { 'Content-Type': 'image/png' })

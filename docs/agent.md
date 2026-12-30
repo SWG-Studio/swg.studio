@@ -6,10 +6,19 @@ An agent such as Claude Code, Codex or Cursor can look at the scene you have ope
 
 For HD texture work, have your agent read the [HD re-render pipeline guide](https://github.com/SWG-Studio/hd-rerender#readme). Use copies of your local assets and write output to a separate folder. The renderer runs separately from the editor.
 
-1. Choose **Connect Agent** under **Help**.
+1. In 3D Studio, choose **Help → Connect Agent**. On the launcher, in World Builder or in Scene Builder, use **Connect Agent** in the header. Connect from the workspace you intend to use.
 2. Choose **Copy link for your agent** and paste it into your agent's chat.
 
-There is nothing to install and no code to type. The agent opens the link, reads a short guide and starts working. The dialog shows its name and latest actions. Every change appears live, and Undo reverses it.
+The agent opens the link and reads a workspace-specific guide. The dialog shows its name and latest actions. Disconnect and retire the link to revoke access.
+
+### Workspace capabilities
+
+The launcher and planned World Builder provide read-only workspace information. 3D Studio supports the full asset editor workflow below. The Scene Builder link follows the currently open tab. Call `get_scene` before making changes.
+
+- **Game scenes** supports `view_location` with `theed` or `eisley`. Both tabs accept `render_mode` with 0 for Standard, 1 for Standard + PBR or 2 for HD + PBR.
+- **Editable sandbox** requires the user to select archives locally. Check `catalogStatus` before searching. Use `load_region` with a planet and absolute east and north coordinates. Poll `get_scene` until loading finishes. The agent cannot change regions while placements exist.
+- Search with `search_assets` by category, item name or path. Page through results with `offset` in steps of 40. Use the exact ID of a placeable result with `place_asset`. Its east and north coordinates are offsets from the region center in meters, each between −64 and 64. A result marked “tint” applies a preview color. Reference files cannot be placed.
+- Check the result with `get_preview`. Use `undo` to remove the most recent placement, including one made by the user. Leave the private invite out of screenshots, logs and project files.
 
 An agent needs to be able to run commands to use a pasted link. For other apps, or to keep the connection for next time, use the buttons in the same dialog.
 

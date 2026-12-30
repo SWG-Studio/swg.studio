@@ -16,6 +16,10 @@ Open the root domain for the launcher. One Docker image serves every workspace. 
 
 Star Wars Galaxies Studio project files use `.swgs`. The 3D editor also accepts `.swgstudio` and `.etek` files containing compatible Studio project JSON.
 
+In the editable sandbox, choose an object category or search by item name, file path or several words in any order. Try “house”, “rifle” or “red shirt”. Named color matches appear before optional clothing tints. The picker indexes standalone TRE directories, shows English labels when available and marks reference files separately. TOC-only volumes can supply scene data without exposing a searchable directory. Some templates lack a standalone model or require additional client files.
+
+Use [Connect Agent](docs/agent.md) in the active workspace to share a private link. Scene Builder supports catalog searches, object placement, undo and previews.
+
 ## Create your first NPC
 
 1. Choose **TRE library → Choose game folder**. Pick the folder directly containing your client’s `.tre` files. Studio reads the archive index locally. Use **Choose TRE archives** for a manual selection. For a new design, choose **Design a character**.

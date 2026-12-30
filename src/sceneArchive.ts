@@ -44,7 +44,7 @@ export async function connect(files:File[]){
     })],'mounts.json'):null)
     const result=await reader.mount(volumes,profile)
     if(result.error)throw Error(result.error)
-    return new SceneArchive(reader,decoder,compose,policy)
+    return new SceneArchive(reader,decoder,compose,policy,volumes)
   }catch(e){reader.close();throw e}
 }
 
@@ -75,7 +75,44 @@ function geometry({vertices,indices}:Part){
 export const radius=64
 export class SceneArchive{
   constructor(readonly reader:Reader,private wasm:Decoder,
-    private compose:(a:ArrayLike<number>,b:ArrayLike<number>)=>number[],readonly policy:string){}
+    private compose:(a:ArrayLike<number>,b:ArrayLike<number>)=>number[],readonly policy:string,readonly volumes:File[]){}
+  async itemNames(paths:readonly string[]){
+    const names=new Map<string,string>()
+    const {labels}=await moduleAt('appearance')
+    for(const file of ['wearables_name','weapon_name','building_name','frn_n','obj_n','mob_name']){
+      const table='string/en/'+file+'.stf'
+      if(!paths.includes(table))continue
+      try{
+        const strings:Map<string,string>=labels(await this.read(table))
+        for(const path of paths){
+          if(!path.startsWith('object/')||!path.endsWith('.iff'))continue
+          const key=path.slice(path.lastIndexOf('/')+1,-4).replace(/^shared_/,'')
+          const value=strings.get(key)
+          if(value&&!names.has(path))names.set(path,value)
+        }
+      }catch{/* A missing translation still leaves the file name searchable. */}
+    }
+    return names
+  }
+  async appearance(path:string){
+    let base=path,portal='-',visual='-'
+    for(let i=0;base&&i<12;i++){
+      const [parent,p,v]=this.wasm.object_links(await this.read(base))
+      if(portal==='-')portal=p
+      if(visual==='-')visual=v
+      if(portal!=='-'&&(portal||visual!=='-'))break
+      base=parent
+    }
+    let name=portal&&portal!=='-'?portal:visual
+    if(!name||name==='-')throw Error('No appearance on this object template.')
+    if(!name.startsWith('appearance/'))name='appearance/'+name
+    if(name.endsWith('.pob')){
+      const parts=unpack(this.wasm.children(await this.read(name),0),c=>c.name)
+      if(!parts[0])throw Error('Building has no exterior mesh.')
+      name=parts[0].startsWith('appearance/')?parts[0]:'appearance/'+parts[0]
+    }
+    return name
+  }
   async read(path:string){
     const reply=await this.reader.lookup(path,{limit})
     if(reply.error||!reply.results?.[0])throw Error(path+' · '+(reply.error||'Missing archive entry'))

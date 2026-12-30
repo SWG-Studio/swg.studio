@@ -1,6 +1,11 @@
-import {useEffect,useRef,useState} from 'react'
+import {useWorkspace} from './workspaceBridge'
+import {AssetPicker} from './AssetPicker'
+import {assetBlob,catalog,kit,results,tinted,categories,type Asset} from './sceneCatalog'
+import {indexTreFiles,type TreLibrary} from './npc/treLibrary'
+import {useMemo,useEffect,useRef,useState} from 'react'
 import * as T from 'three/webgpu'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {renderer} from './links'
 
@@ -41,6 +46,15 @@ export default function SceneBuilder(){
   const [mode,quality]=useState(0),[objects,place]=useState<Placement[]>([])
   const [models,load]=useState<T.Group[]>([]),[item,select]=useState(0)
   const [picked,pick]=useState<T.Group>()
+  const [library,setLibrary]=useState<TreLibrary>()
+  const [index,setIndex]=useState<Asset[]>([])
+  const [catalogStatus,indexStatus]=useState('')
+  const [native,setNative]=useState<T.Group>()
+  const assets=useMemo(()=>[
+    ...['Dome','Antenna','Crate',...models.map(m=>m.name)].map(kit),
+    ...(picked?[kit('Selected snapshot mesh',-1)]:[]),...index
+  ],[index,models,picked])
+  const selected=item===-2?native?.name:assets.find(a=>a.model===item)?.name
   const props=useRef<T.Group[]>([])
   const [error,fail]=useState('')
   const canvas=useRef<HTMLCanvasElement>(null),map=useRef<HTMLCanvasElement>(null)
@@ -48,6 +62,22 @@ export default function SceneBuilder(){
   const [ready,setReady]=useState(false)
   const [x,z]=point
   useEffect(()=>()=>{job.current?.abort();archives?.reader.close()},[archives])
+  useEffect(()=>{
+    if(!archives)return
+    const abort=new AbortController()
+    setIndex([]);setLibrary(undefined);setNative(undefined);select(0)
+    indexStatus('Indexing local assets…')
+    void indexTreFiles(archives.volumes,undefined,abort.signal).then(async lib=>{
+      if(abort.signal.aborted)return
+      const names=await archives.itemNames(lib.entries).catch(()=>new Map<string,string>())
+      if(abort.signal.aborted)return
+      const list=catalog(lib,names)
+      setLibrary({...lib,read:path=>archives.read(path)})
+      setIndex(list)
+      indexStatus(list.length.toLocaleString()+' indexed files'+(lib.warnings.length?' · Some entries could not be indexed.':''))
+    }).catch(e=>{if(!abort.signal.aborted)indexStatus('Asset index unavailable. '+String(e))})
+    return ()=>abort.abort()
+  },[archives])
   useEffect(()=>{
     pick(undefined)
     select(value=>value===-1?0:value)
@@ -92,15 +122,15 @@ export default function SceneBuilder(){
     ctx.strokeStyle='#4affe2'
     ctx.lineWidth=7;ctx.stroke()
   },[atlas,x,z])
-  async function loadRegion(){
+  async function loadRegion(target=planet,east=x,north=z){
     if(!archives)return
     const request=job.current=new AbortController()
     report('Loading '+planet+'…')
     fail('')
     try{
-      const next=await archives.load(planet.toLowerCase(),x,z,request.signal,report)
+      const next=await archives.load(target.toLowerCase(),east,north,request.signal,report)
       if(request.signal.aborted){next.dispose();return}
-      display(next)
+      choose(target);locate([east,north]);display(next)
       place([])
     }catch(e){fail(String(e))}
     finally{report('')}
@@ -153,8 +183,9 @@ export default function SceneBuilder(){
     }
     group.traverse(shade)
     const instances=objects.map(o=>{
-      const copy=o.model.clone()
-      copy.position.add(o.point)
+      const copy=cloneRig(o.model)
+      if(copy.matrixAutoUpdate)copy.position.add(o.point)
+      else copy.matrix.setPosition(o.point)
       copy.traverse(shade)
       scene.add(copy)
       return copy
@@ -177,7 +208,9 @@ export default function SceneBuilder(){
           }
           return
         }
-        let model=item===-1?picked!:item<3?(props.current[item]??=prop(item)):models[item-3]
+        let model:T.Group|undefined
+        if(item===-2)model=native
+        else if(item>=0)model=item<3?(props.current[item]??=prop(item)):models[item-3]
         if(item===-1){
           if(!picked)return
           model=picked.clone()
@@ -186,7 +219,7 @@ export default function SceneBuilder(){
             if(child instanceof T.Mesh)child.material=originals.get(picked.children[i] as T.Mesh)??child.material
           })
         }
-        place(old=>[...old,{point:hit.point,model}])
+        if(model)place(old=>[...old,{point:hit.point,model}])
       }
     }
     return ()=>{
@@ -197,7 +230,31 @@ export default function SceneBuilder(){
         mesh.material=original
       }
     }
-  },[ready,region,mode,objects,item,models,picked])
+  },[ready,region,mode,objects,item,models,picked,native])
+  async function selectAsset(asset:Asset){
+    if(asset.model!==undefined){select(asset.model);return}
+    if(!archives||!library||!asset.placeable)throw Error('Choose a model from the linked TREs.')
+    report('Loading '+asset.name+'…')
+    fail('')
+    try{
+      const blob=await assetBlob(library,asset.original??asset.id,path=>archives.appearance(path))
+      const {scene}=await new GLTFLoader().parseAsync(await blob.arrayBuffer(),'')
+      const bounds=new T.Box3().setFromObject(scene)
+      if(bounds.isEmpty())throw Error('No visible mesh in this asset.')
+      const center=bounds.getCenter(new T.Vector3())
+      scene.position.sub(center.setY(bounds.min.y))
+      const root=new T.Group()
+      root.add(scene)
+      root.name=asset.name
+      if(asset.tint)scene.traverse(m=>{
+        if(m instanceof T.Mesh)for(const mat of [m.material].flat())mat.color?.set(asset.tint)
+      })
+      root.userData.asset=asset.id
+      setNative(root)
+      select(-2)
+      return root
+    }finally{report('')}
+  }
   async function addFiles(files:File[]){
     fail('')
     try{
@@ -223,6 +280,56 @@ export default function SceneBuilder(){
       select(3+models.length)
     }catch{fail('Choose self-contained GLB models with embedded textures.')}
   }
+  useWorkspace(async({tool,args})=>{
+    if(tool==='get_scene')return {
+      workspace:'Editable sandbox',planet,planets,target:point,busy,error,profile:archives?.policy,catalogStatus,
+      region:region&&{east:region.east,north:region.north,snapshotObjects:region.count},
+      categories,selected,placements:objects.map(o=>({asset:o.model.userData.asset||o.model.name,east:-o.point.x,north:o.point.z})),
+      actions:['search_assets','load_region','place_asset','render_mode','get_preview','undo']
+    }
+    if(tool==='search_assets'){
+      const kind=categories.find(c=>c.toLowerCase()===String(args.category||'All').toLowerCase())
+      if(!kind)throw Error('Choose '+categories.join(', '))
+      const {hits,total}=results(assets,String(args.query||''),kind,Number(args.offset||0))
+      return {total,hits:hits.map(({id,name,category,placeable})=>({id,name,category,placeable})),catalogStatus}
+    }
+    if(busy)throw Error('Wait for '+busy)
+    if(tool==='load_region'){
+      if(!archives)throw Error('The user must choose local TREs first.')
+      if(objects.length)throw Error('Changing regions would discard placements. Ask the user to change regions.')
+      const target=planets.find(p=>p.toLowerCase()===String(args.planet).toLowerCase().replace(/\s+iv$/,'4'))
+      if(!target)throw Error('Unknown planet')
+      void loadRegion(target,Number(args.east),Number(args.north))
+      return {loading:true,next:'Poll get_scene until loading completes.'}
+    }
+    if(tool==='render_mode'){quality(Number(args.mode));return {mode:args.mode}}
+    if(!region||!view.current)throw Error('Load a region first.')
+    if(tool==='get_preview'){
+      const {render,scene,camera}=view.current
+      render.render(scene,camera)
+      return {png:canvas.current!.toDataURL()}
+    }
+    if(tool==='undo'){
+      if(!objects.length)throw Error('No placements to undo.')
+      place(old=>old.slice(0,-1));return {remaining:objects.length-1}
+    }
+    if(tool==='place_asset'){
+      const variant=/^tint:([a-z]+):(.+)$/.exec(String(args.id))
+      const original=assets.find(a=>a.id===(variant?.[2]??args.id))
+      const asset=original&&variant?tinted(original,variant[1]):original
+      if(!asset?.placeable||asset.model===-1)throw Error('Choose a placeable asset from search_assets.')
+      const ray=new T.Raycaster(new T.Vector3(-Number(args.east),10000,Number(args.north)),new T.Vector3(0,-1,0))
+      const hit=ray.intersectObject(region.ground)[0]
+      if(!hit)throw Error('Point outside the loaded terrain.')
+      const id=asset.model
+      const model=id===undefined?await selectAsset(asset):id<3?(props.current[id]??=prop(id)):models[id-3]
+      if(!model)throw Error('Model unavailable.')
+      model.name=asset.name
+      place(old=>[...old,{point:hit.point,model}])
+      return {placed:asset.name,east:args.east,north:args.north}
+    }
+    throw Error('Tool unavailable in the sandbox.')
+  })
   return <main className="builder">
     <h2>Editable sandbox</h2>
     <p>Choose your game archives, pick a planet, then click its map and load the region. Click terrain or a building to place an object. Shift-click a snapshot mesh to copy it, then click to place a copy. Drag to orbit, right-drag to pan and scroll to zoom.</p>
@@ -247,7 +354,9 @@ export default function SceneBuilder(){
           }}/>
         <small>Target {x}, {z} · {objects.length} {objects.length===1?'object':'objects'}</small>
         <button disabled={!atlas||!!busy} onClick={()=>void loadRegion()}>Load region</button>
-        <label>Object<select value={item} onChange={e=>select(+e.target.value)}>{picked&&<option value={-1}>Selected snapshot mesh</option>}{['Dome','Antenna','Crate',...models.map(m=>m.name)].map((name,i)=><option key={i} value={i}>{name}</option>)}</select></label>
+        <AssetPicker assets={assets} selected={selected||'Dome'} disabled={!!busy}
+          choose={a=>void selectAsset(a).catch(e=>fail(String(e)))}/>
+        {catalogStatus&&<small>{catalogStatus}</small>}
         <label>Add local GLB files<input type="file" multiple accept=".glb" onChange={e=>void addFiles(Array.from(e.target.files||[]))}/></label>
         <button disabled={!objects.length} onClick={()=>place(objects.slice(0,-1))}>Undo placement</button>
       </aside>

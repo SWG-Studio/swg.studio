@@ -62,6 +62,12 @@ test('select a region, place a prop and export a render',async({page,baseURL})=>
   await page.getByLabel('Choose map location').click()
   await page.getByText('Load region').click()
   await expect(page.getByRole('button',{name:'Export PNG'})).toBeEnabled({timeout:15000})
+  const search=page.getByRole('combobox',{name:'Search assets'})
+  await page.getByLabel('Object category').selectOption('Kit')
+  await search.fill('crate')
+  await expect(page.getByRole('option',{name:/Crate/})).toBeVisible()
+  await search.press('Enter')
+  await expect(page.getByText('Selected · Crate')).toBeVisible()
   await page.getByLabel('3D scene').click()
   await expect(page.getByText(/1 objects?/)).toBeVisible()
   const widths=[]

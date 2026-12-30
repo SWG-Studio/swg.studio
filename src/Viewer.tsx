@@ -1,3 +1,4 @@
+import {useWorkspace} from './workspaceBridge'
 import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 
 const Sandbox=lazy(()=>import('./SceneBuilder'))
@@ -29,6 +30,17 @@ function NativeScene(){
     if(status==='ready')send('viewer-mode')
   },[status,mode])
 
+  useWorkspace(async({tool,args})=>{
+    if(tool==='get_scene')return {workspace:'Game scenes',place,status,mode,locations:places,actions:['view_location','render_mode'],tip:'For local archives, open Editable sandbox.'}
+    if(tool==='view_location'){
+      const p=places.find(p=>p.id===args.spot)
+      if(!p)throw Error('Unknown location')
+      if(place!==p){setStatus('loading');setInitialMode(mode);choose(p)}
+      return {spot:p.id}
+    }
+    if(tool==='render_mode'){setMode(Number(args.mode));return {mode:args.mode}}
+    throw Error('Open Editable sandbox to use this tool.')
+  })
   return <>
     <p>Explore a packaged game scene with the CUEmu asset viewer. Drag to orbit and scroll to zoom. Requires WebGPU and compressed texture support.</p>
     <div className="workbench">

@@ -42,9 +42,9 @@ export function Connect({ agent, close }: { agent: AgentLink, close: () => void 
       say({ id, text: done })
     } catch { say({ id: 'manual', text: 'Your browser blocked copying. Select the link below and copy it.' }) }
   }
-  const local = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(link)
+  const local = /^http:\/\/(127\.0\.0\.1|(?:[a-z0-9-]+\.)?localhost)[:/]/.test(link)
   const server = { type: 'http', url: link }
-  const invite = inviteTo(link)
+  const invite = agent.workspace ? 'Connect to my SWG Studio workspace. Read the private guide at '+link : inviteTo(link)
 
   // The desktop app opens links in the system. A browser hands custom schemes to the app and stays on the page.
   const opens = (id: string, href: string) => ({ href, done: hint?.id === id ? hint.text : '', onClick: () => { agent.remember(); say({ id, text: 'Approve it there' }) } })
@@ -73,7 +73,7 @@ export function Connect({ agent, close }: { agent: AgentLink, close: () => void 
         <li key={id} title={error}>{error ? <CircleAlert size={13}/> : <Check size={13}/>}{words(tool)}{error && <em>{error}</em>}
           <time>{new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time></li>)}</ul>
         : <p>Nothing yet. Ask your agent to look at your scene.</p>}
-      <p>You see every change live. Undo reverses it.</p>
+      <p>{agent.workspace?'Actions are limited to this workspace.':'You see every change live. Undo reverses it.'}</p>
     </section>}
 
     <details open={state !== 'connected' || undefined} key={state === 'connected' ? 'more' : 'setup'}>
@@ -107,12 +107,12 @@ export function Connect({ agent, close }: { agent: AgentLink, close: () => void 
         <Way icon={Copy} label="Another app" note="Copy MCP settings" {...runs('json', () =>
           copy('json', JSON.stringify({ mcpServers: { 'swg-studio': server } }, null, 2), 'Copied. Paste in its settings'))}/>
       </div>
-      {state !== 'connected' && <><h3>Then try asking</h3><ul className="connect-examples">{examples.map(text => <li key={text}>{text}</li>)}</ul></>}
+      {state !== 'connected' && <><h3>Then try asking</h3><ul className="connect-examples">{(agent.workspace==='scene'?['Find houses and weapons in my linked archives.','Show me the current scene.']:agent.workspace?['What tools are available here?']:examples).map(text => <li key={text}>{text}</li>)}</ul></>}
     </details>
 
     <p className="connect-note"><a href={guide} target="_blank" rel="noreferrer">Agent instructions</a> · <a href={renderer} target="_blank" rel="noreferrer">HD texture renderer</a></p>
     <p className="connect-note">{local ? 'This link works on this computer only, while the studio is open. ' : 'The link works while the studio is open. '}
-      Anyone who has it can see and edit your open scene, so share it only with agents you trust.</p>
+      {agent.workspace==='world'||agent.workspace==='home'?'This workspace is read-only.':'Anyone with this link can inspect and edit the current scene. Share only with trusted agents.'}</p>
     <button className="secondary wide" disabled={!link} onClick={() => {
       agent.stop()
       if (state === 'connected') return close()

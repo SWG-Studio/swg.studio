@@ -1,4 +1,4 @@
-import {lazy, Suspense} from 'react'
+import {lazy, Suspense,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowRight,ArrowUpRight,BookOpen,FolderOpen} from 'lucide-react'
 import '@fontsource-variable/inter'
@@ -16,6 +16,12 @@ const cards=[
   {id:'scene',title:'Scene Builder',status:'Preview',description:'Load a region from your TREs, place objects and render a miniature 3D scene.'},
   {id:'add',title:'Add your tool',status:'Contributor guide',description:'Share a kit item, propose a feature or submit a new tool for SWG Studio.'}
 ]
+const PortalAgent=lazy(()=>import('./PortalAgent'))
+function AgentButton(){
+  const [requested,start]=useState(false)
+  return requested?<Suspense fallback={<span>Connecting…</span>}><PortalAgent/></Suspense>:
+    <button className="outline" onClick={()=>start(true)}>Connect Agent</button>
+}
 function Home(){
   return <main>
     <h1><img src={banner} alt="SWG Studio"/></h1>
@@ -50,6 +56,7 @@ createRoot(document.getElementById('root')!).render(<div className="portal">
   <header><nav>
     <a className="wordmark" href={studioUrl()}><img src={logo} alt=""/>SWG Studio</a>
     <a href={studioUrl('3d')} title="Choose a game folder or TRE archives in 3D Studio"><FolderOpen size={17}/>Asset packs</a>
+    <AgentButton/>
     <a href={guide}><BookOpen size={17}/>Agent guide</a>
     <a className="outline" href={repo}>GitHub <ArrowUpRight size={16}/></a>
   </nav></header>
