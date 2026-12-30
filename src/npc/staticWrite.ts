@@ -26,7 +26,7 @@ export function markerChunk(point: Marker) {
 
 /** Export the current visible, full-detail rigid object with its own paint.
  * The source tree remains untouched. Animated rigs use characterFiles instead. */
-export async function staticFiles(model: Model, doc: Project, stem: string, options:StaticOptions={}): Promise<Record<string,Uint8Array>> {
+export async function staticFiles(model: Pick<Model,"entries"|"original"|"root">, doc: Pick<Project,"items">, stem: string, options:StaticOptions={}): Promise<Record<string,Uint8Array>> {
   if (!/^[a-z0-9_]{1,40}$/.test(stem)) throw Error('Choose a short lower-case file name for the static object.')
   const files: Record<string,Uint8Array> = {}
   const mode = options.collision ?? 'solid'

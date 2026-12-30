@@ -27,15 +27,20 @@ Use `get_scene` to inspect the current selection and placements. Each placement 
 | Tool | Arguments and result |
 | --- | --- |
 | `select_object` | Pass `id` to select a placement. Omit it to clear the selection. |
+| `select_objects` | Pass `ids` in order. The last ID sets the pivot. An empty array clears the selection. Check `selectedIds` in `get_scene` for expanded group membership. |
+| `group_objects` / `ungroup_objects` | Combine the selection into a single group or remove its groups. Ungroup keeps the selection. |
+| `snap_to_grid` | Round each selected east and north offset to a multiple of `spacing` in meters (0.01–128, defaults to `gridSize`). |
+| `snap_to_terrain` | Align each selected object's vertical position to the loaded terrain. An out-of-bounds selection fails as a unit. |
+| `export_scene` | Set `format` to `snapshot` or `tre` to download a full modified planet snapshot or patch on the user's device. Returns file metadata. Standalone snapshots require unscaled shared templates. |
 | `move_object` | Set `position` to [east, up, north] in meters from the region center. Preserve the current up value for a horizontal move. |
 | `rotate_object` | Set `rotation` to XYZ Euler degrees. The renderer axes point west, up and north. |
 | `scale_object` | Set `scale` to three positive XYZ multipliers from 0.001 through 1,000. |
-| `duplicate_object` | Creates and selects a new placement two meters east. Use the returned ID for subsequent edits. |
-| `delete_object` | Removes one placement. |
+| `duplicate_object` | Copies the selection or group two meters east. Use the returned ID for subsequent edits. |
+| `delete_object` | Removes the selection or targeted group. |
 | `save_scene` | Returns `filename` and `project` as a JSON string. Write the string unchanged to the .swgs file. Pass `download: true` for a browser download when requested. |
 | `open_scene` | Pass the saved file text as `project`. Set `replace: true` only with permission to replace existing placements. Wait until `get_scene` reports an empty `busy` value, check `error`, then inspect the restored IDs. |
 
-Transforms are absolute. The UI and agent share the same edit history. The user must link the matching TREs and any referenced GLBs locally. Do not send game files through the relay. Scene Builder projects use `swgs-scene-1`. Open 3D Studio projects in the 3D editor.
+Transforms are absolute for the pivot. Editing any selected member also transforms the rest of the selection relative to it. An ID outside the selection targets that object and its group. Check membership before deleting. The UI and agent share the same edit history. The user must link the matching TREs and any referenced GLBs locally. Do not send game files through the relay. Scene Builder projects use `swgs-scene-1`. Open 3D Studio projects in the 3D editor.
 
 An agent needs to be able to run commands to use a pasted link. For other apps, or to keep the connection for next time, use the buttons in the same dialog.
 

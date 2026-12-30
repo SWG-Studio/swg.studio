@@ -1,3 +1,5 @@
+import {edited,expand,relative,snapped} from './sceneEdit'
+import {exportScene} from './sceneExport'
 import {useWorkspace} from './workspaceBridge'
 import {AssetPicker} from './AssetPicker'
 import {assetBlob,catalog,kit,results,tinted,categories,type Asset} from './sceneCatalog'
@@ -72,25 +74,27 @@ export default function SceneBuilder(){
   const [error,fail]=useState('')
   const canvas=useRef<HTMLCanvasElement>(null),map=useRef<HTMLCanvasElement>(null)
   const view=useRef<{controls:OrbitControls,gizmo:TransformControls,helpers:T.Group,scene:T.Scene,camera:T.PerspectiveCamera,render:T.WebGPURenderer}|null>(null)
-  const [selection,focus]=useState<string|null>(null)
+  const [selectedIds,focus]=useState<string[]>([])
+  const selection=selectedIds.at(-1)??null
+  const [gridSize,setGrid]=useState(1)
   const [tool,changeTool]=useState<Tool>('place')
-  const [history,setHistory]=useState<{objects:Placement[],selection:string|null}[]>([])
+  const [history,setHistory]=useState<{objects:Placement[],selectedIds:string[]}[]>([])
   const active=objects.find(o=>o.id===selection)
   const projectFile=useRef<HTMLInputElement>(null)
   const [ready,setReady]=useState(false)
   const [x,z]=point
-  function reset(next:Placement[]=[],id:string|null=null){
-    setHistory([]);place(next);focus(id);changeTool(id?'translate':'place')
+  function reset(next:Placement[]=[],ids:string[]=[]){
+    setHistory([]);place(next);focus(expand(next,ids));changeTool(ids.length?'translate':'place')
   }
-  function commit(next:Placement[],id:string|null){
+  function commit(next:Placement[],ids:string[]){
     if(next.length>objectLimit)throw Error('A scene supports up to '+objectLimit+' placements.')
-    setHistory(list=>[...list.slice(-49),{objects,selection}])
-    place(next);focus(id);fail('')
+    setHistory(list=>[...list.slice(-49),{objects,selectedIds}])
+    place(next);focus(ids);fail('')
   }
   function add(model:T.Group,point:T.Vector3){
     const obj:Placement={id:crypto.randomUUID(),model,name:model.name,asset:model.userData.asset,
       position:[-point.x,point.y,point.z],rotation:[0,0,0],scale:[1,1,1]}
-    commit([...objects,obj],obj.id)
+    commit([...objects,obj],[obj.id])
     return record(obj)
   }
   function find(id:unknown=selection){
@@ -98,32 +102,68 @@ export default function SceneBuilder(){
     if(!target)throw Error('Select a placed object or supply a valid placement ID.')
     return target
   }
-  function selectObject(id:string|null){
-    if(id)find(id)
-    focus(id)
-    if(id&&tool==='place')changeTool('translate')
+  function selectMany(ids:string[]){
+    const next=expand(objects,ids)
+    focus(next)
+    if(next.length&&tool==='place')changeTool('translate')
+    return {selection:next.at(-1)??null,selectedIds:next}
+  }
+  function selectObject(id:string|null,toggle=false){
+    if(!id)return selectMany([])
+    if(!toggle)return selectMany([id])
+    const members=expand(objects,[id])
+    return selectMany(selectedIds.includes(id)?selectedIds.filter(i=>!members.includes(i)):[...selectedIds,id])
+  }
+  function members(o:Placement){
+    return selectedIds.includes(o.id)?selectedIds:expand(objects,[o.id])
+  }
+  function groupSelection(join:boolean){
+    if(join?selectedIds.length<2:!objects.some(o=>o.group&&selectedIds.includes(o.id)))
+      throw Error(join?'Select at least two objects.':'Select a group first.')
+    const group=join?crypto.randomUUID():undefined
+    commit(objects.map(o=>selectedIds.includes(o.id)?{...o,group}:o),selectedIds)
+    return {selectedIds,group:group??null}
+  }
+  function snap(terrain:boolean,spacing=gridSize){
+    if(!region||!active)throw Error('Select objects first.')
+    if(!Number.isFinite(spacing)||spacing<.01||spacing>128)throw Error('Grid spacing must be 0.01–128 meters.')
+    const next=objects.map(o=>{
+      if(!selectedIds.includes(o.id))return o
+      const position=snapped(o.position,terrain?0:spacing,terrain?region.ground:undefined)
+      return {...o,...transform({...o,position})}
+    })
+    if(!terrain)setGrid(spacing)
+    commit(next,selectedIds)
+    return {placements:next.filter(o=>selectedIds.includes(o.id)).map(record)}
   }
   function edit(o:Placement,value:Transform){
-    const next={...o,...transform(value)}
-    commit(objects.map(row=>row===o?next:row),o.id)
-    return record(next)
+    const ids=members(o)
+    const next=edited(objects,ids,o,transform(value))
+    commit(next,ids)
+    return record(next.find(row=>row.id===o.id)!)
   }
   function duplicate(o:Placement){
-    const position:Triple=[o.position[0]+2,o.position[1],o.position[2]]
-    const next={...o,...transform({...o,position}),id:crypto.randomUUID()}
-    commit([...objects,next],next.id)
+    const groups=new Map<string,string>()
+    const copies=members(o).map(id=>{
+      const source=find(id),[x,y,z]=source.position
+      if(source.group&&!groups.has(source.group))groups.set(source.group,crypto.randomUUID())
+      return {...source,...transform({...source,position:[x+2,y,z]}),id:crypto.randomUUID(),
+        group:source.group?groups.get(source.group):undefined}
+    })
+    commit([...objects,...copies],copies.map(c=>c.id))
     changeTool('translate')
-    return record(next)
+    return record(copies.at(-1)!)
   }
   function remove(o:Placement){
-    commit(objects.filter(row=>row!==o),selection===o.id?null:selection)
-    return {deleted:o.id}
+    const ids=members(o)
+    commit(objects.filter(row=>!ids.includes(row.id)),selectedIds.filter(id=>!ids.includes(id)))
+    return {deleted:o.id,deletedIds:ids}
   }
   function undo(){
     const previous=history.at(-1)
     if(!previous)throw Error('Nothing to undo.')
-    place(previous.objects);focus(previous.selection);setHistory(history.slice(0,-1))
-    return {remaining:previous.objects.length,selection:previous.selection}
+    place(previous.objects);focus(previous.selectedIds);setHistory(history.slice(0,-1))
+    return {remaining:previous.objects.length,selection:previous.selectedIds.at(-1)??null}
   }
   function attempt(action:()=>unknown){
     try{action()}catch(e){fail(String(e))}
@@ -274,13 +314,27 @@ export default function SceneBuilder(){
       return instance
     })
     const target=instances[objects.findIndex(o=>o.id===selection)]
-    const box=target?new T.BoxHelper(target,0x49ecd5):null
-    if(box)helpers.add(box)
+    const highlighted=objects.flatMap((o,i)=>selectedIds.includes(o.id)?[{o,node:instances[i]}]:[])
+    const boxes=highlighted.map(({node})=>new T.BoxHelper(node,node===target?0x49ecd5:0xffad56))
+    for(const box of boxes)helpers.add(box)
     if(target&&tool!=='place'&&!busy){
       gizmo.setMode(tool)
       gizmo.attach(target)
     }
-    const refresh=()=>{box?.update();render.render(scene,camera)}
+    const refresh=()=>{
+      if(target&&active){
+        const {position:p,rotation:r,scale:s}=target
+        for(const {o,node} of highlighted){
+          if(node===target)continue
+          const t=relative(active,{position:[-p.x,p.y,p.z],rotation:[r.x*degrees,r.y*degrees,r.z*degrees],scale:s.toArray()},o)
+          node.position.set(-t.position[0],t.position[1],t.position[2])
+          node.rotation.set(...t.rotation.map(v=>v/degrees) as Triple)
+          node.scale.fromArray(t.scale)
+        }
+      }
+      for(const box of boxes)box.update()
+      render.render(scene,camera)
+    }
     const finish=()=>{
       if(!target||!active)return
       const {position:p,rotation:r,scale:s}=target
@@ -308,10 +362,10 @@ export default function SceneBuilder(){
       if(!e.shiftKey&&placed&&(!hit||placed.distance<=hit.distance)){
         let root=placed.object
         while(root.parent&&root.parent!==scene)root=root.parent
-        selectObject(objects[instances.indexOf(root as T.Group)].id)
+        selectObject(objects[instances.indexOf(root as T.Group)].id,e.ctrlKey||e.metaKey)
         return
       }
-      if(!e.shiftKey&&tool!=='place'){focus(null);return}
+      if(!e.shiftKey&&tool!=='place'){focus([]);return}
       if(hit){
         if(e.shiftKey){
           const source=hit.object.parent
@@ -339,14 +393,14 @@ export default function SceneBuilder(){
       gizmo.removeEventListener('objectChange',refresh)
       gizmo.removeEventListener('mouseUp',finish)
       gizmo.detach()
-      if(box){helpers.remove(box);box.dispose()}
+      for(const box of boxes){helpers.remove(box);box.dispose()}
       scene.remove(group,...instances)
       for(const [mesh,original] of originals){
         if(!Array.isArray(mesh.material))mesh.material.dispose()
         mesh.material=original
       }
     }
-  },[ready,region,mode,objects,item,models,picked,native,selection,tool,busy])
+  },[ready,region,mode,objects,item,models,picked,native,selectedIds,tool,busy])
   async function selectAsset(asset:Asset,restore=false){
     if(!restore)changeTool('place')
     if(asset.model!==undefined){select(asset.model);return}
@@ -403,11 +457,25 @@ export default function SceneBuilder(){
     const original=assets.find(a=>a.id===(variant?.[2]??id))
     return original&&variant?tinted(original,variant[1]):original
   }
+  async function downloadScene(format:string){
+    if(!region||!archives||!objects.length)throw Error('Place an object first.')
+    report('Building scene export…')
+    try{
+      const {blob,filename,...info}=await exportScene(archives,region,planet,objects,format)
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(blob)
+      a.download=filename
+      a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+      fail('')
+      return {filename,bytes:blob.size,...info}
+    }finally{report('')}
+  }
   function saveScene(download=true){
     if(!region||!view.current)throw Error('Load a region first.')
     const {camera,controls}=view.current
     const scene:SceneProject={format:'swgs-scene-1',planet,east:region.east,north:region.north,mode,
-      camera:{eye:camera.position.toArray(),target:controls.target.toArray()},selection,objects:objects.map(record)}
+      camera:{eye:camera.position.toArray(),target:controls.target.toArray()},selection,selectedIds,gridSize,objects:objects.map(record)}
     const project=JSON.stringify(scene)
     parseScene(project)
     const filename=planet+'-'+region.east+'-'+region.north+'.swgs'
@@ -462,7 +530,7 @@ export default function SceneBuilder(){
       controls.target.fromArray(project.camera.target)
       controls.update()
       choose(target);locate([east,north]);quality(project.mode)
-      display(next);reset(restored,project.selection)
+      display(next);reset(restored,project.selectedIds??(project.selection?[project.selection]:[]));setGrid(project.gridSize??1)
       next=undefined
     }catch(e){next?.dispose();fail(String(e));throw e}
     finally{report('')}
@@ -479,8 +547,8 @@ export default function SceneBuilder(){
     if(tool==='get_scene')return {
       workspace:'Editable sandbox',planet,planets,target:point,busy,error,profile:archives?.policy,catalogStatus,
       region:region&&{east:region.east,north:region.north,snapshotObjects:region.count},
-      categories,selectedAsset:selected,selection,mode,placements:objects.map(record),
-      actions:['search_assets','load_region','place_asset','select_object','move_object','rotate_object','scale_object','duplicate_object','delete_object','save_scene','open_scene','render_mode','get_preview','undo']
+      categories,selectedAsset:selected,selection,selectedIds,gridSize,mode,placements:objects.map(record),
+      actions:['search_assets','load_region','place_asset','select_objects','group_objects','ungroup_objects','snap_to_grid','snap_to_terrain','export_scene','select_object','move_object','rotate_object','scale_object','duplicate_object','delete_object','save_scene','open_scene','render_mode','get_preview','undo']
     }
     if(tool==='search_assets'){
       const kind=categories.find(c=>c.toLowerCase()===String(args.category||'All').toLowerCase())
@@ -511,8 +579,12 @@ export default function SceneBuilder(){
     if(tool==='undo')return undo()
     if(tool==='select_object'){
       const id=args.id===undefined?null:find(args.id).id
-      selectObject(id);return {selection:id}
+      return selectObject(id)
     }
+    if(tool==='select_objects')return selectMany(args.ids as string[])
+    if(tool==='group_objects'||tool==='ungroup_objects')return groupSelection(tool==='group_objects')
+    if(tool==='snap_to_grid'||tool==='snap_to_terrain')return snap(tool==='snap_to_terrain',args.spacing as number|undefined)
+    if(tool==='export_scene')return downloadScene(String(args.format))
     if(tool==='duplicate_object')return duplicate(find(args.id))
     if(tool==='delete_object')return remove(find(args.id))
     if(tool==='move_object'||tool==='rotate_object'||tool==='scale_object'){
@@ -576,9 +648,12 @@ export default function SceneBuilder(){
         </div>
         {busy&&<p role="status">{busy}</p>}
         {region&&<small title={region.detail}>{planet} · {region.east}, {region.north} · {region.count} snapshot objects · {region.source}</small>}
-        {!region&&!busy&&<small>Choose local archives to start the CUEmu scene loader.</small>}
+        {!region&&!busy&&<small>Choose your local TREs to load a region.</small>}
         <canvas ref={canvas} aria-label="3D scene"/>
         {region&&<SceneInspector objects={objects} active={active} select={selectObject}
+          ids={selectedIds} all={()=>selectMany(objects.map(o=>o.id))} group={join=>attempt(()=>groupSelection(join))}
+          spacing={gridSize} snap={(terrain,size)=>attempt(()=>snap(terrain,size))}
+          download={format=>void downloadScene(format).catch(e=>fail(String(e)))}
           tool={tool} changeTool={changeTool} disabled={!!busy}
           update={value=>attempt(()=>edit(find(),value))} duplicate={()=>attempt(()=>duplicate(find()))}
           remove={()=>attempt(()=>remove(find()))} canUndo={!!history.length} undo={undo}/>}

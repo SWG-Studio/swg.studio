@@ -94,3 +94,9 @@ button:disabled{opacity:.45}
 .scene-values input{background:#071321;color:#ffe8c2;padding:7px 3px;border:1px solid #35465a;border-radius:5px;font:13px monospace}
 .preview .scene-values div{gap:4px}
 @media(max-width:1000px){.scene-values{grid-template-columns:1fr}.scene-list select{flex-basis:100%}}
+
+.scene-inspector summary{cursor:pointer;color:var(--mint);font-size:13px}
+.scene-checks{max-height:155px;overflow:auto}
+.scene-inspector .scene-checks label{display:flex;align-items:center;gap:8px;padding:4px;overflow-wrap:anywhere}
+.scene-inspector .scene-checks input{width:auto}
+.scene-tools input[type=number]{width:75px;background:#071321;color:#ffe8c2;border:1px solid #35465a;border-radius:5px;padding:5px}

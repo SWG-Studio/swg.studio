@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 
-// Use the same versioned Reader, worker and world decoder as the CUEmu tour.
+// Use the same versioned Reader, worker and world decoder as the packaged scenes.
 // Archive File handles stay in this tab and its worker.
 const moduleAt=(path:string)=>import(/* @vite-ignore */ '/assetviewer/scene/'+path+'.js?v=fadff390b74f')
 type Tile={width:number,height:number,rgba:Uint8Array}
@@ -38,7 +38,7 @@ export async function connect(files:File[]){
     const recipe=files.find(f=>/\.(cfg|json)$/i.test(f.name))
     const archives=files.filter(f=>/\.(tre|toc)$/i.test(f.name))
     const {files:volumes,rows,policy}=await prepareMount(archives,recipe,{game:true})
-    // Reproduce CUEmu's exact patch order without requiring Tatooine for a single-planet kit.
+    // Preserve the archive patch order without requiring Tatooine for a single-planet kit.
     const profile=recipe??(rows.length?new File([JSON.stringify({
       mounts:rows.map((r:{priority:number,id:number})=>[r.priority,volumes[r.id].name])
     })],'mounts.json'):null)
@@ -129,7 +129,7 @@ export class SceneArchive{
     const {world,error}=await this.reader.world(scene,signal,report)
     signal.throwIfAborted()
     if(world&&Math.abs(x-world.origin[0])<=192&&Math.abs(z-world.origin[1])<=192)
-      return buildRegion(world,x,z,'CUEmu scene')
+      return buildRegion(world,x,z,'Game scene')
     // The tour requires a populated district and specific pre-CU files. Use its
     // lower-level decoder for wilderness, partial kits and other game builds.
     report('Reading local terrain and snapshot…')
@@ -192,7 +192,7 @@ export class SceneArchive{
     }
     signal.throwIfAborted()
     return buildRegion({images,models,heights,origin,ground},origin[0],origin[1],
-      'CUEmu static snapshot · '+skipped+' skipped',error)
+      'Static snapshot · '+skipped+' skipped',error)
   }
 }
 
@@ -244,7 +244,7 @@ function buildRegion(world:World,x:number,z:number,source:string,detail?:string)
       count++
     }
   }
-  return {group,ground,source,detail,count,east:-x,north:z,dispose(){
+  return {group,ground,height:y,source,detail,count,east:-x,north:z,dispose(){
     for(const map of maps.values())map.dispose()
     groundMap?.dispose()
     grid.dispose()

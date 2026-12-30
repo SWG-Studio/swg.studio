@@ -1,13 +1,17 @@
+import {useRef} from 'react'
 import {axes,type Placement,type Transform,type Triple} from './sceneProject'
 
 export type Tool='place'|'translate'|'rotate'|'scale'
 const tools:Record<Tool,string>={place:'Place',translate:'Move',rotate:'Rotate',scale:'Scale'}
 const labels={position:'Move · m',rotation:'Rotate · °',scale:'Scale · ×'}
 
-export function SceneInspector({objects,active,select,tool,changeTool,update,duplicate,remove,undo,canUndo,disabled}:{
-  objects:Placement[],active?:Placement,select:(id:string|null)=>void,tool:Tool,changeTool:(tool:Tool)=>void,
+export function SceneInspector({objects,active,select,ids,all,group,snap,spacing,download,tool,changeTool,update,duplicate,remove,undo,canUndo,disabled}:{
+  objects:Placement[],active?:Placement,select:(id:string|null,toggle?:boolean)=>void,tool:Tool,changeTool:(tool:Tool)=>void,
+  ids:string[],all:()=>void,group:(join:boolean)=>void,snap:(terrain:boolean,size?:number)=>void,
+  spacing:number,download:(format:string)=>void
   update:(value:Transform)=>void,duplicate:()=>void,remove:()=>void,undo:()=>void,canUndo:boolean,disabled:boolean
 }){
+  const grid=useRef<HTMLInputElement>(null)
   return <fieldset className="scene-inspector" disabled={disabled}>
     <div className="scene-tools">
       {(Object.keys(tools) as Tool[]).map(key=><button key={key} aria-pressed={key===tool}
@@ -21,6 +25,24 @@ export function SceneInspector({objects,active,select,tool,changeTool,update,dup
       </select>
       <button disabled={!active} onClick={duplicate}>Duplicate</button>
       <button disabled={!active} onClick={remove}>Delete</button>
+    </div>
+    <div className="scene-tools">
+      <button disabled={!objects.length} onClick={all}>Select all</button>
+      <button disabled={!active} onClick={()=>select(null)}>Clear selection</button>
+      <button disabled={ids.length<2} onClick={()=>group(true)}>Group</button>
+      <button disabled={!objects.some(o=>o.group&&ids.includes(o.id))} onClick={()=>group(false)}>Ungroup</button>
+    </div>
+    <details>
+      <summary>{ids.length} selected · Ctrl / Cmd + click or choose here</summary>
+      <section className="scene-checks">{objects.map((o,i)=><label key={o.id}>
+        <input type="checkbox" checked={ids.includes(o.id)} onChange={()=>select(o.id,true)}/>
+        {i+1} · {o.name}{o.group?' · Group '+(1+objects.findIndex(r=>r.group===o.group)):''}
+      </label>)}</section>
+    </details>
+    <div className="scene-tools">
+      <label>Grid (m)<input type="number" ref={grid} key={spacing} min=".01" max="128" step="any" defaultValue={spacing}/></label>
+      <button disabled={!active} onClick={()=>snap(false,grid.current?.valueAsNumber)}>Snap to grid</button>
+      <button disabled={!active} onClick={()=>snap(true)}>Snap to terrain</button>
     </div>
     {active&&<section className="scene-values">
       {axes.map(key=><section key={key}><strong>{labels[key]}</strong>
@@ -45,5 +67,10 @@ export function SceneInspector({objects,active,select,tool,changeTool,update,dup
         })}</div>
       </section>)}
     </section>}
+    <div className="scene-tools">
+      <button disabled={!objects.length} onClick={()=>download('snapshot')}>Export snapshot .ws</button>
+      <button disabled={!objects.length} onClick={()=>download('tre')}>Export TRE patch</button>
+    </div>
+    <small>Snapshot requires unscaled shared templates. Use TRE for custom static props. Both include the planet snapshot.</small>
   </fieldset>
 }

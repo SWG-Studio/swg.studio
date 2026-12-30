@@ -41,13 +41,16 @@ async function sandbox(page:Page,baseURL:string){
   await page.route('**/assetviewer/scene/**',route=>route.abort())
   await page.goto(baseURL!.replace('3d.localhost','scene.localhost'))
   await page.getByText('Editable sandbox',{exact:true}).click()
+  const {form,ints,chunk,strings}=await import('../src/swg')
+  const snapshot=form('WSNP',form('0001',form('NODS'),chunk('OTNL',ints(0))))
+  const template=form('STAT',form('SHOT',form('0007',chunk('XXXX',strings(['appearanceFilename']),new Uint8Array([1]),strings(['original'])))))
   const module=`
     export default async function init(){}
     export const prepareMount=files=>({files,rows:[],policy:'Fixture'})
     export const planet_map=()=>({width:1,height:1,rgba:new Uint8Array(4),free(){}})
     export class Reader{
       async mount(){return {}}
-      async lookup(){return {results:[{data:new Uint8Array()}]}}
+      async lookup(name){return {results:[{data:new Uint8Array(name.endsWith('.ws')?[${snapshot}]:[${template}])}]}}
       async world({position:[x,,z],offlinePlanet}){
         if(offlinePlanet!=='naboo'||Math.abs(x)>100||Math.abs(z)>100)throw Error('Wrong region')
         return {world:{origin:[-x,z],heights:new Float32Array(257*257),images:[],models:[]}}
@@ -176,6 +179,54 @@ test('agent controls the same placements and can round trip a scene',async({page
   await expect.poll(async()=>(await invoke('get_scene')).placements).toEqual(JSON.parse(saved.project).objects)
   expect((await invoke('get_scene')).selection).toBe(copy.id)
   await expect(page.getByLabel('position East')).toHaveValue('7')
+  await invoke('select_objects',{ids:[id,copy.id]})
+  const {group}=await invoke('group_objects')
+  expect(group).toBeTruthy()
+  expect((await invoke('select_object',{id})).selectedIds).toEqual([copy.id,id])
+  await invoke('rotate_object',{rotation:[10,180,0]})
+  const turned=(await invoke('get_scene')).placements[1].position
+  expect(turned[0]).toBeCloseTo(5)
+  await invoke('undo')
+  await invoke('scale_object',{scale:[4,4,2]})
+  expect((await invoke('get_scene')).placements[1].position[0]).toBeCloseTo(9)
+  await invoke('undo')
+  await invoke('move_object',{position:[6.3,3,-3.2]})
+  await invoke('snap_to_grid',{spacing:2})
+  await invoke('snap_to_terrain')
+  const multi=await invoke('save_scene')
+  const data=JSON.parse(multi.project)
+  expect(data.objects.map((o:any)=>o.position)).toEqual([[6,0,-4],[8,0,-4]])
+  expect(data.gridSize).toBe(2)
+  await invoke('duplicate_object')
+  const rows=(await invoke('get_scene')).placements
+  expect(rows[2].group).toEqual(rows[3].group)
+  expect(rows[2].group).not.toBe(group)
+  await invoke('delete_object')
+  expect((await invoke('get_scene')).placements).toHaveLength(2)
+  await invoke('open_scene',{project:multi.project,replace:true})
+  await expect.poll(async()=>(await invoke('get_scene')).selectedIds).toEqual([copy.id,id])
+  await expect(invoke('export_scene',{format:'snapshot'})).rejects.toThrow(/TRE patch/)
+  const downloading=page.waitForEvent('download')
+  const patch=await invoke('export_scene',{format:'tre'})
+  expect(patch.staticProps).toBe(1)
+  const {readTre,treFile}=await import('../src/tre')
+  const tre=await readTre(new Blob([new Uint8Array(await readFile(await (await downloading).path()))]))
+  const entry=tre.entries.find(e=>e.path==='snapshot/naboo.ws')!
+  const ws=Buffer.from(await treFile(tre,entry))
+  expect(ws.toString('ascii',8,12)).toBe('WSNP')
+  expect(ws.readUInt32BE(28)).toBe(4+84*2)
+  expect(ws.readInt32LE(68)).not.toBe(ws.readInt32LE(152))
+  expect(ws.readFloatLE(100)).toBe(data.east+6)
+  expect(ws.readFloatLE(108)).toBe(data.north-4)
+  expect(ws.includes(tre.entries.find(e=>e.path.endsWith('.iff'))!.path)).toBe(true)
+  await invoke('ungroup_objects')
+  expect((await invoke('select_object',{id})).selectedIds).toEqual([id])
+  await page.getByRole('button',{name:'Select all',exact:true}).click()
+  await page.getByRole('button',{name:'Group',exact:true}).click()
+  await page.getByRole('button',{name:'Clear selection'}).click()
+  await page.getByLabel('Placed objects').selectOption(copy.id)
+  await expect(page.locator('.scene-inspector summary')).toContainText('2 selected')
+  await page.getByRole('button',{name:'Ungroup',exact:true}).click()
 })
 
 test('reopen a scene in a fresh tab with a renamed local GLB',async({page,context,baseURL})=>{

@@ -53,8 +53,11 @@ function Scene(){
   </>
 }
 export function Art({id}:{id:string}){
+  // Independent coordinates, stable across re-renders and different for each card.
+  let seed=Array.from(id).reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),17)
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   return <svg className={'art a'+id} viewBox="0 0 400 160" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-    {range(92).map(i=><circle key={i} cx={Math.abs(Math.sin(i*72))*400} cy={(i*67)%129} r={i%6?.55:1.1} fill="#ffe4bb" opacity=".7"/>)}
+    {range(92).map(i=><circle key={i} cx={random()*400} cy={random()*129} r={.4+random()**3*.85} fill="#ffe4bb" opacity=".7"/>)}
     {id==='world'?<World/>:id==='3d'?<Cube/>:id==='add'?<>
       <Grid/>
       <g fill="none" stroke="currentColor" transform="translate(200 74)">

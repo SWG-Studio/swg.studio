@@ -42,7 +42,7 @@ function NativeScene(){
     throw Error('Open Editable sandbox to use this tool.')
   })
   return <>
-    <p>Explore a packaged game scene with the CUEmu asset viewer. Drag to orbit and scroll to zoom. Requires WebGPU and compressed texture support.</p>
+    <p>Explore a packaged game scene. Drag to orbit and scroll to zoom. Requires WebGPU and compressed texture support.</p>
     <div className="workbench">
       <aside>
         <strong>Choose a location</strong>
@@ -55,13 +55,14 @@ function NativeScene(){
         <button disabled={status!=='ready'} onClick={()=>send('viewer-home')}>Reset view</button>
         <small>Scene archives download on selection. Open the editable sandbox to load your own TREs, place objects and export PNGs.</small>
         {(status==='failed'||status==='slow')&&<>
-          <span role="alert">{status==='failed'?'Scene unavailable. Check the viewer for details.':'Still waiting for the viewer.'}</span>
+          <span role="alert">{status==='failed'?'Scene unavailable. Check the scene panel for details.':'Still loading the scene.'}</span>
           <button onClick={()=>{setStatus('loading');setInitialMode(mode);retry(n=>n+1)}}>Retry scene</button>
         </>}
       </aside>
       <iframe key={place.id+attempt} ref={frame} title={place.name}
         onLoad={()=>{
           const doc=frame.current?.contentDocument
+          if(doc)doc.title=place.name+' · Scene Builder'
           if(!doc?.getElementById('bevy-canvas')||doc.body.dataset.state==='failed')setStatus('failed')
           else if(doc.body.dataset.state==='ready')setStatus('ready')
         }}
