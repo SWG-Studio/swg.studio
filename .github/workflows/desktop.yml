@@ -1,0 +1,99 @@
+name: Desktop builds
+
+on:
+  # Desktop release packages every version through this workflow.
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
+      TAURI_SIGNING_PUBLIC_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      linux_only:
+        description: Run only the Linux desktop package job
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - ".github/workflows/desktop.yml"
+      - "desktop/**"
+      - "src-tauri/**"
+      - "agent/**"
+      - "src/**"
+      - "public/**"
+      - "package*.json"
+      - "index.html"
+      - "vite.config.ts"
+      - "tsconfig.json"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.linux_only && '["ubuntu-22.04"]' || '["windows-latest","macos-15","macos-15-intel","ubuntu-22.04"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    env:
+      CARGO_TERM_COLOR: always
+      STUDIO_VERSION: ${{ inputs.version || '0.1.0' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install Rust stable and rustfmt
+        run: rustup toolchain install stable --profile minimal --component rustfmt && rustup default stable
+        shell: bash
+      - name: Install Tauri and USB dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libudev-dev libfuse2 xvfb
+      - run: npm ci
+      - name: Check desktop service and staging contracts
+        run: node --test desktop/services.test.mjs desktop/prepare.test.mjs
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+      - name: Build native packages
+        run: npm run desktop:dist
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.version && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.version && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          TAURI_SIGNING_PUBLIC_KEY: ${{ inputs.version && secrets.TAURI_SIGNING_PUBLIC_KEY || '' }}
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - name: Exercise the desktop app
+        if: runner.os != 'Linux'
+        run: npm run desktop:smoke -- --built
+      - name: Exercise the Linux desktop app
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+        run: xvfb-run -a npm run desktop:smoke -- --built
+      - run: npm run desktop:check-update
+      - name: Keep native packages and updater signatures
+        if: inputs.version || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: swg-studio-${{ matrix.os }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/*.sig
+            release/*.zip

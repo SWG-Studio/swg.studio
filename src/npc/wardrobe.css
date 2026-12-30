@@ -1,0 +1,42 @@
+.npc-wardrobe .ward-back {
+  display:inline-flex; align-items:center; gap:6px; color:#94e3eb;
+  margin:0 0 6px -6px; padding:4px 6px; border-radius:5px
+}
+.npc-wardrobe .npc-categories { margin-top:4px }
+.npc-wardrobe .npc-query input[type=search] { margin:0; padding:9px 2px }
+.ward-columns { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:12px; margin:12px 0 }
+.ward-list {
+  display:flex; flex-direction:column; gap:5px; min-width:0; overflow-y:auto;
+  overscroll-behavior:contain; scrollbar-gutter:stable; padding:3px
+}
+.ward-columns>.ward-list { height:clamp(180px,33dvh,330px) }
+.npc-wardrobe .ward-piece {
+  display:flex; flex:none; align-items:center; gap:10px; justify-content:space-between;
+  padding:9px 11px; text-align:left; background:#182936; border:1px solid #354956; border-radius:8px
+}
+.npc-wardrobe .ward-piece:hover:not(:disabled) { border-color:#5ea1b2; background:#1b3545 }
+.npc-wardrobe .ward-piece[aria-pressed=true] { background:#1c4350; border-color:#77d7dc }
+.npc-wardrobe .ward-piece span { min-width:0; overflow-wrap:anywhere }
+.npc-wardrobe .ward-piece small { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.npc-wardrobe .ward-piece svg,.ward-selection h2 svg { color:#94e3eb; flex:none }
+.npc-wardrobe .ward-more { padding:10px; color:#a9edf2; border-radius:6px }
+.ward-selection {
+  background:#0d1821; border-radius:9px; border:1px solid #354956;
+  display:flex; flex-direction:column; padding:8px; min-width:0; max-height:clamp(180px,33dvh,330px)
+}
+.ward-selection h2 {
+  display:flex; align-items:center; gap:8px; margin:5px 6px 10px; font-size:14px; font-weight:600
+}
+.ward-selection h2 span { margin-left:auto; color:#94e3eb }
+.ward-empty { margin:5px; color:#aec1d0; line-height:1.6 }
+.npc-wardrobe .npc-choice { border-top:1px solid var(--line); border-bottom:0; padding:14px 0 0 }
+.npc-wardrobe .ward-warning { color:#efbf79 }
+.npc-wardrobe [role=alert] { overflow-wrap:anywhere }
+@media(max-width:600px) {
+  .ward-columns { grid-template-columns:minmax(0,1fr); gap:8px }
+  .npc-wardrobe .npc-intro { padding-bottom:10px }
+  .ward-columns>.ward-list { height:clamp(128px,24dvh,230px) }
+  .ward-selection { max-height:clamp(108px,16dvh,145px) }
+  .npc-wardrobe .npc-choice { position:sticky; bottom:0; background:#101d28; gap:6px; padding:8px 0 }
+  .npc-wardrobe .npc-choice .primary { width:100% }
+}

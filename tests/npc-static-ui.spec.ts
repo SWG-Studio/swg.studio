@@ -1,0 +1,97 @@
+import { test, expect, type Page } from '@playwright/test'
+import { resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { unzipSync } from 'three/addons/libs/fflate.module.js'
+import { readTre, buildTre } from '../src/tre'
+import { chunk, form, strings } from '../src/swg'
+
+const dialog=(page:Page,name:string)=>page.getByRole('dialog',{name,exact:true})
+async function save(page:Page, button:string) {
+  const pack=dialog(page,'Pack static asset')
+  const [download]=await Promise.all([page.waitForEvent('download'),pack.getByRole('button',{name:button}).click()])
+  await expect(pack.getByRole('status').filter({hasText:'Reopened'})).toContainText('Reopened and checked')
+  return {name:download.suggestedFilename(),data:await readFile(await download.path())}
+}
+
+test('design a rigid asset, pack a native appearance and reopen it as a complete prop', async ({page})=>{
+  await page.goto('/')
+  await dialog(page,'SWG Studio').getByRole('button',{name:/Build a prop or weapon/}).click()
+  await page.getByRole('button',{name:'Pack asset',exact:true}).click()
+  const pack=dialog(page,'Pack static asset')
+  const field=pack.getByLabel('File name')
+  await field.fill('')
+  await field.pressSequentially('custom_prop')
+  await expect(field).toHaveValue('custom_prop')
+  await pack.getByText(/Game geometry/).click()
+  const collision=pack.getByRole('combobox',{name:'Collision',exact:true})
+  await expect(collision).toHaveValue('solid')
+  await expect(pack.getByText(/fits a simple shape to block movement/)).toBeVisible()
+  await collision.selectOption('mesh')
+  await expect(pack.getByText(/Players can walk through/)).toBeVisible()
+  await collision.selectOption('solid')
+  await pack.getByLabel('First switch distance in meters').fill('15')
+  await pack.getByText(/Place or override/).click()
+  await expect(pack.getByRole('button',{name:/attach.*Edit/})).toBeVisible()
+  await pack.getByRole('button',{name:'Add hardpoint'}).click()
+  await pack.getByLabel('Hardpoint name').fill('socket_a')
+  await pack.getByLabel('X',{exact:true}).fill('0.25')
+  const tre=await save(page,'Save TRE')
+  await expect(pack.getByText(/LOD 0 · 0–15 m/)).toBeVisible()
+  await expect(pack.getByText(/Hardpoints attach, socket_a/).first()).toBeVisible()
+  expect(tre.name).toBe('custom_prop.tre')
+  const apt='appearance/custom_prop.apt'
+  expect((await readTre(new Blob([new Uint8Array(tre.data)]))).entries.map(e=>e.path)).toContain(apt)
+  const zip=await save(page,'Loose files')
+  expect(Object.keys(unzipSync(zip.data))).toEqual(expect.arrayContaining([apt,'appearance/lod/custom_prop.lod','appearance/mesh/custom_prop_l0.msh','appearance/mesh/custom_prop_l1.msh','appearance/mesh/custom_prop_l2.msh','shader/custom_prop.sht','texture/custom_prop.dds']))
+  await page.keyboard.press('Escape')
+  await page.getByTitle('TRE library',{exact:true}).first().click()
+  const library=dialog(page,'SWG Studio')
+  await library.getByLabel('SWG archives').setInputFiles({name:tre.name,mimeType:'application/octet-stream',buffer:tre.data})
+  await expect(library.getByRole('button',{name:'Props'})).toHaveAttribute('aria-pressed','true')
+  await expect(library.getByRole('button',{name:/custom_prop\.apt/})).toBeVisible()
+  await expect(library.getByRole('button',{name:/custom_prop\.msh/})).toHaveCount(0)
+  await library.getByLabel('Detail level').selectOption('1')
+  await library.getByRole('button',{name:'Add to scene'}).click()
+  const report=dialog(page,'Source files')
+  await expect(report.getByText(/Editing LOD 1 of 3/)).toBeVisible()
+  await expect(report.getByText('0 bones',{exact:true})).toBeVisible()
+  await report.getByRole('button',{name:'Pack asset'}).click()
+  await pack.getByLabel(/Replace this appearance/).check()
+  await expect(pack.locator('code')).toHaveText(apt)
+  const patch=await save(page,'Save TRE')
+  expect((await readTre(new Blob([new Uint8Array(patch.data)]))).entries.map(e=>e.path)).toContain(apt)
+})
+
+test('a missing weapon mesh is caught before import', async ({page})=>{
+  const {blob}=await buildTre({'appearance/wp_test.apt':form('APT ',form('0000',chunk('NAME',strings(['appearance/mesh/missing.msh']))))})
+  await page.goto('/')
+  const library=dialog(page,'SWG Studio')
+  await library.getByLabel('SWG archives').setInputFiles({name:'sample.tre',mimeType:'application/octet-stream',buffer:Buffer.from(await blob.arrayBuffer())})
+  await expect(library.getByRole('alert')).toContainText('missing.msh')
+  await expect(library.getByRole('button',{name:'Open in editor'})).toBeDisabled()
+})
+
+test('original client weapon opens, stays in SWG Studio and packs as an independent appearance', async ({page})=>{
+  const dir=process.env.NPC_ORIGINAL_TRE_DIR
+  test.skip(!dir,'Set NPC_ORIGINAL_TRE_DIR to an original SWG client folder.')
+  test.setTimeout(180000)
+  await page.goto('/')
+  const library=dialog(page,'SWG Studio')
+  await library.getByLabel('SWG game folder').setInputFiles(resolve(dir!))
+  await library.getByRole('button',{name:'Weapons'}).click({timeout:60000})
+  await library.getByLabel('Search SWG files').fill('appearance/wp_pistol_flechette.apt')
+  await library.getByRole('button',{name:'Open in editor'}).click()
+  await dialog(page,'Source files').getByRole('button',{name:'Edit asset'}).click()
+  await expect(page.locator('.workspaces')).toHaveAttribute('data-mode','swg')
+  const x=page.getByRole('textbox',{name:'Position X',exact:true})
+  await x.fill('0.25'); await x.press('Enter')
+  await expect(x).toHaveValue('0.25')
+  await page.getByRole('button',{name:'Pack asset',exact:true}).click()
+  await dialog(page,'Pack static asset').getByLabel('File name').fill('wp_studio_pistol')
+  const {data}=await save(page,'Save TRE')
+  const names=(await readTre(new Blob([new Uint8Array(data)]))).entries.map(e=>e.path)
+  expect(names.filter(p=>p.endsWith('.msh'))).toHaveLength(3)
+  expect(names.filter(p=>p.endsWith('.lod'))).toHaveLength(1)
+  expect(names).toContain('appearance/wp_studio_pistol.apt')
+  expect(names).not.toContain('appearance/wp_pistol_flechette.apt')
+})

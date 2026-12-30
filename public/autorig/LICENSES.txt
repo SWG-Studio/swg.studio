@@ -1,0 +1,38 @@
+Automatic rigging files in this folder
+
+shape.onnx, surface.onnx, writer.onnx, bones.onnx, weights.onnx and manifest.json
+  Describe the SkinTokens model by VAST AI Research and Tsinghua University
+  (https://github.com/VAST-AI-Research/SkinTokens) so that it runs in the
+  browser. They hold no trained weights. tools/autorig/build.py writes them.
+  The studio downloads the weights from the authors' own repository,
+  https://huggingface.co/VAST-AI/SkinTokens, when someone first uses Auto-rig.
+  SkinTokens is released under this license:
+
+MIT License
+
+Copyright (c) 2025 VAST-AI-Research
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+  The part of SkinTokens that writes the skeleton builds on Qwen3-0.6B by
+  Alibaba Cloud (https://huggingface.co/Qwen/Qwen3-0.6B), released under the
+  Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+  The model runs with ONNX Runtime Web by Microsoft, released under the MIT
+  license: https://github.com/microsoft/onnxruntime/blob/main/LICENSE

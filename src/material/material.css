@@ -1,0 +1,56 @@
+.library-bar { display:flex; gap:6px; margin-top:10px }
+.library-bar select { flex:1; height:28px; padding:0 8px; background:#22232a; border:1px solid #34363f; border-radius:6px; font-size:11px }
+.library-bar .secondary { height:28px; padding:0 10px; gap:5px; font-size:11px }
+.tiles.materials { max-height:calc(clamp(64px,8.9vh,94px)*2 + 6px); overflow:auto; margin-top:8px }
+.tile .swatch { height:clamp(32px,4.95vh,54px); aspect-ratio:1; border-radius:50%; box-shadow:0 2px 4px #0006 }
+.tile { position:relative }
+.tile span { max-width:100%; padding:0 3px; overflow:hidden; text-overflow:ellipsis }
+.tile-box { position:relative; display:grid }
+.tile-box .tile-tools { position:absolute; inset:2px 2px auto; display:none; justify-content:space-between; pointer-events:none }
+.tile-box:hover .tile-tools,.tile-box:focus-within .tile-tools { display:flex }
+.tile-tools .icon { width:21px; height:21px; background:#17181dd9; pointer-events:auto }
+.tiles .muted-note { grid-column:1/-1; padding:4px 2px; margin:0; font-size:11px }
+.surface-controls { display:flex; flex-direction:column; gap:9px }
+.surface-controls .prop>span { width:33% }
+.surface-group { border-top:1px solid #2b2c34; padding-top:8px }
+.surface-group summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:7px; font-size:11.5px; font-weight:560; color:#cfd1dc; min-height:20px }
+.surface-group summary::-webkit-details-marker { display:none }
+.surface-group summary:before { content:"›"; width:9px; color:#9699a8; font-size:14px; line-height:1; transition:rotate .1s }
+.surface-group[open] summary:before { rotate:90deg }
+.surface-group summary em { margin-left:auto; font-style:normal; font-size:10px; color:var(--purple) }
+.surface-group>div { display:flex; flex-direction:column; gap:8px; padding:9px 0 3px }
+.surface-group p { margin:0; font-size:11px; line-height:1.5; color:var(--muted) }
+.surface-pick { display:flex; gap:6px; align-items:center }
+.surface-pick select,.prop .surface-select { flex:1; min-width:0; height:28px; padding:0 8px; background:#22232a; border:1px solid #34363f; border-radius:6px; font-size:11.5px }
+.surface-check { display:flex; align-items:center; gap:8px; font-size:11.5px; color:#b3b5c3; cursor:pointer }
+.surface-check input { accent-color:var(--accent); width:14px; height:14px; margin:0; flex-shrink:0 }
+.surface-maps { display:grid; gap:4px }
+.surface-map { display:flex; align-items:center; gap:8px; font-size:11.5px; color:#cfd1dc }
+.surface-map img,.surface-photo img { width:30px; height:30px; object-fit:cover; border-radius:5px; background:#111217; flex-shrink:0 }
+.surface-map span { flex:1; min-width:0; display:grid }
+.surface-map small { color:var(--muted); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.surface-photo { display:flex; justify-content:flex-start; gap:9px; height:42px; padding:0 6px; background:#22232a; border:1px solid #34363f; border-radius:6px; font-size:11.5px }
+.section-body .surface-controls .wide,.material-maker .wide { margin-top:0 }
+.panorama { display:flex; align-items:center; gap:8px; min-height:30px; padding:0 4px 0 10px; font-size:11.5px; background:#22232a; border:1px solid #34363f; border-radius:6px }
+.panorama span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+dialog:has(.material-maker) { width:min(760px,94vw) }
+.material-maker { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:22px }
+.material-look { display:flex; flex-direction:column; gap:9px }
+.material-look .preview { width:100%; aspect-ratio:1; border-radius:10px; background:#24252d; object-fit:cover; display:block }
+.material-look label { font-size:11.5px; color:#b3b5c3 }
+.material-look label :is(input,select) { margin:5px 0 0; padding:8px 9px }
+.material-look .pair { display:grid; grid-template-columns:1fr 1fr; gap:7px }
+.material-maker>.surface-controls { max-height:min(66vh,600px); overflow:auto; padding:3px 9px 3px 3px }
+.material-maker .surface-controls :is(input,select) { margin:0; width:auto }
+.material-maker .surface-controls input[type=range] { padding:0; border:0; background-color:#3c3d48; min-width:0 }
+.material-maker .surface-controls .field { width:46px; padding:0 }
+.material-maker .surface-controls .color-control input { padding:0; border:0; background:none }
+.material-maker .surface-controls .color-control input:last-child { width:64px }
+.material-maker .surface-controls select { height:28px; padding:0 8px }
+@media(max-width:700px) {
+  .material-maker { grid-template-columns:1fr }
+  .material-look .preview { max-width:200px; margin:auto }
+  .material-maker>.surface-controls { max-height:none }
+}
+@media (max-height:790px) { .tiles.materials { max-height:calc(clamp(54px,8.6vh,69px)*2 + 6px) } .tile .swatch { height:clamp(26px,4.7vh,38px) } }
+.unlit-note { margin:0 0 10px; font-size:11.5px; line-height:1.5; color:var(--muted) }

@@ -1,0 +1,4 @@
+interface:
+  display_name: "SWG Asset Authoring"
+  short_description: "Match native SWG art and verify client compatibility"
+  default_prompt: "Use $swg-asset-authoring to study comparable native assets, build my SWG asset and verify it in the target client."

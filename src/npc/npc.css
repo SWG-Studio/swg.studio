@@ -1,0 +1,152 @@
+:root {
+  --panel:#121e28; --line:#2a3b48; --raised:#203343; --muted:#99aebe;
+  --purple:#82dcdf; --accent:#369caa;
+}
+.app .brand { color:#f6f8f9; font-weight:670; font-size:15px; gap:9px; white-space:nowrap }
+.app .primary { background:#217686; border-color:#418e9c; color:white }
+.app .primary:hover:not(:disabled) { background:#288999 }
+.app .mode-switch button[aria-pressed=true] { color:#a9edf2; background:#193942 }
+dialog.npc-library {
+  width:min(750px,94vw); padding:0; max-height:94dvh; overflow:auto;
+  background:#101d28; color:#e5edf3; border:1px solid #37515e; border-radius:16px; font-size:13px;
+  box-shadow:0 24px 100px #0009; line-height:1.5; overscroll-behavior:contain
+}
+.npc-library::backdrop { background:#04101aca; backdrop-filter:blur(7px) }
+.npc-library button,.npc-library input { font:inherit; color:inherit; height:auto; white-space:normal }
+.npc-library button:focus-visible { outline:2px solid #fed18c; outline-offset:1px }
+.npc-head,.npc-bottom,.npc-index,.npc-choice,.npc-flow { display:flex; align-items:center; gap:12px }
+.npc-head,.npc-bottom { padding:14px 26px; background:#0d1821; color:#b0c3cf }
+.npc-head { border-bottom:1px solid var(--line) }
+.npc-head strong { color:#fff; font-size:17px; letter-spacing:-.5px }
+.npc-head img { width:28px }
+.npc-head span { padding-left:12px; border-left:1px solid #425564; font-size:12px }
+.npc-head button,.npc-bottom button { margin-left:auto; padding:6px; border-radius:5px }
+.npc-library button:hover { background:#1b3545 }
+.npc-body { padding:26px 30px 20px }
+.npc-intro { background:radial-gradient(ellipse at right,#28546a55,transparent 65%); margin:-26px -30px 0; padding:26px 30px 18px }
+.npc-tag { color:#efbf79; letter-spacing:.16em; font-weight:620; text-transform:uppercase; font-size:10px }
+.npc-intro h1 { font-size:30px; font-weight:650; line-height:1.2; letter-spacing:-1.1px; margin:6px 0 9px }
+.npc-intro p,.npc-library small,.npc-choice span { color:#aec1d0; line-height:1.55; margin:0; font-size:13px }
+.npc-intro p { max-width:62ch }
+.npc-library .npc-drop,.npc-other button,.npc-results button { display:grid; align-items:center; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; text-align:left; padding:17px; border-radius:10px; background:#182936; border:1px solid #354956; width:100% }
+.npc-library .npc-drop { padding:22px; border:1px dashed #5fa7b2; background:#14303c }
+.npc-library .npc-drop:hover,.npc-library .npc-drop.over,.npc-library .npc-results button[aria-pressed=true] { background:#1c4350; border-color:#77d7dc }
+.npc-drop svg,.npc-other svg,.npc-index svg,.npc-results svg,.npc-flow svg { color:#80d5da }
+.npc-other { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0 0 }
+.npc-library small,.npc-library span strong { display:block }
+.npc-library span strong { color:#f1f8ff; font-weight:600; font-size:14px }
+.npc-library .npc-drop strong { font-size:16px }
+.npc-library small { font-size:12px; overflow-wrap:anywhere; margin-top:2px }
+.npc-flow { justify-content:center; margin-top:22px; font-size:12px; color:#b6cedd }
+.npc-flow span,.npc-bottom span,.npc-index div { display:flex; gap:7px; align-items:center }
+.npc-bottom { margin:0; border-top:1px solid var(--line); font-size:12px }
+.npc-bottom button,.npc-index button { color:#94e3eb; font-weight:550 }
+.npc-index { justify-content:space-between; font-size:12px; flex-wrap:wrap }
+.npc-index div { margin-right:auto }
+.npc-query { display:flex; gap:8px; align-items:center; padding:0 12px; background:#0c1720; margin:14px 0 8px; border:1px solid #405767; border-radius:8px }
+.npc-query:focus-within { border-color:#7bd5df }
+.npc-query input { width:100%; padding:11px 2px; background:none; border:0; outline:none }
+.npc-results { display:grid; grid-template-columns:1fr 1fr; gap:6px; max-height:34dvh; overflow:auto; padding:2px; overscroll-behavior:contain }
+.npc-results button { padding:10px; gap:9px }
+.npc-results b { font:11px monospace; color:#f6cd90 }
+.npc-results button small,.npc-results button strong { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.npc-choice { justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line) }
+.npc-choice span { overflow-wrap:anywhere; min-width:0 }
+.npc-choice .primary { padding:10px 16px; flex-shrink:0 }
+.npc-library [role=alert],.npc-report [role=alert] { color:#ffb296 }
+.npc-library summary,.npc-report summary { cursor:pointer; margin-block:9px; color:#9de3ec }
+.npc-report pre,.npc-report code,.npc-report li { white-space:pre-wrap; overflow-wrap:anywhere; user-select:text }
+.npc-report ul { max-height:150px; overflow:auto; padding-left:18px }
+.npc-report .npc-counts { display:flex; flex-wrap:wrap; gap:10px; margin-block:12px }
+.npc-counts span { background:var(--raised); border-radius:7px; padding:8px }
+.npc-report pre { font-size:11px; max-height:190px; overflow:auto }
+.npc-report .npc-options { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 }
+.npc-report .npc-options button { flex:1 1 160px }
+@media(max-width:650px){
+  .npc-head,.npc-bottom { padding:10px 14px }
+  .npc-head span,.npc-flow { display:none }
+  .npc-body { padding:18px 14px }
+  .npc-intro { margin:-18px -14px 0; padding:18px 14px }
+  .npc-intro h1 { font-size:24px }
+  .npc-library .npc-drop,.npc-other button { padding:14px; gap:10px }
+  .npc-other,.npc-results { grid-template-columns:minmax(0,1fr) }
+  .npc-other { gap:8px }
+  .npc-index { gap:6px }
+  .npc-index div { width:100% }
+  .npc-bottom span,.npc-bottom button { flex:1 }
+}
+.npc-registry { display:flex!important; align-items:flex-start; gap:8px; color:#c1d4de; line-height:1.5; margin-bottom:14px }
+.npc-registry input[type=checkbox] { flex:none; width:14px; height:14px; margin:2px 0 }
+.swg-outputs button:first-child { grid-column:1/-1 }
+.swg-outputs button[aria-checked=true] { background:#14303c }
+.npc-playtest { border:1px solid var(--line); padding:12px; margin:12px 0; border-radius:8px }
+.npc-playtest button { width:100% }
+.npc-playtest p { margin:8px 0 0; font-size:12px; color:var(--muted) }
+.npc-library input[hidden], .tre-file input[hidden] { display:none!important }
+dialog:has(.swg-outputs),dialog:has(.npc-report) { width:min(510px,94vw) }
+.npc-reskin { display:grid; gap:8px; padding:12px; border:1px solid #354956; border-radius:8px; min-width:0 }
+.npc-reskin select,.npc-reskin input { width:100%; min-width:0 }
+.npc-colors { display:grid; grid-template-columns:repeat(auto-fill,minmax(20px,1fr)); gap:3px; max-height:180px; overflow:auto; padding:4px }
+.npc-colors button { min-width:0; height:22px; padding:0; border:1px solid #ffffff30; border-radius:3px }
+.npc-colors button:is(:hover,:focus-visible,[aria-pressed=true]) { outline:2px solid white; z-index:1 }
+.npc-library .npc-choose-tre { display:flex; gap:8px; margin:10px auto; padding:8px 12px; color:#9ce0ed }
+.npc-categories { display:flex; flex-wrap:wrap; gap:5px; margin-top:16px }
+.npc-library .npc-categories button { border:1px solid #354956; border-radius:6px; padding:6px 9px; font-size:12px; color:#bed0db }
+.npc-library .npc-categories button[aria-pressed=true] { border-color:#6ecbd1; color:#d2ffff; background:#18404a }
+.npc-query small { margin:0; white-space:nowrap }
+.npc-library .npc-note { margin:8px 0 12px; line-height:1.5; color:#b5c9d7 }
+.npc-library .npc-missing { border-radius:9px; padding:16px; margin:10px 0; line-height:1.5; background:#1c2b36; border:1px solid #41515d; overflow-wrap:anywhere }
+.npc-library .npc-missing strong { color:#f2c57e }
+.npc-library .npc-missing p { margin:6px 0 12px; color:#cfdae4 }
+.npc-missing button { background:#204652; padding:8px 12px; border:1px solid #538ca0; border-radius:6px }
+.npc-results .npc-more { grid-column:1/-1; display:block; text-align:center }
+.npc-library .npc-results { grid-template-columns:repeat(2,minmax(0,1fr)); max-height:31dvh }
+.npc-choice { line-height:1.45 }
+.npc-choice .primary:disabled { opacity:.5; cursor:default }
+@media(max-width:650px) {
+  .npc-library .npc-results { grid-template-columns:minmax(0,1fr) }
+  .npc-library .npc-index button { padding:4px 0 }
+  .npc-choice { flex-wrap:wrap }
+  .npc-query small { display:none }
+}
+.npc-library .npc-note button,.npc-library [role=alert] button { color:#9ce0ed; padding:0; text-decoration:underline }
+.npc-choice .secondary { margin-left:auto; flex-shrink:0; padding:10px }
+@media (min-width:720px) {
+  .npc-other { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .npc-other button { gap:8px; padding:12px }
+}
+@media (max-width:719px) {
+  .npc-other { grid-template-columns:minmax(0,1fr) }
+  .npc-choice span { flex:1 0 100% }
+  .npc-choice .secondary { margin-left:0 }
+}
+.npc-report .npc-options button { margin:0 }
+.npc-report .npc-check { display:flex; align-items:center; gap:8px }
+.npc-report .npc-check input { width:auto; height:auto; margin:0 }
+.npc-body .npc-linked { padding-block:16px 6px }
+.npc-linked h1 { margin-bottom:4px }
+.npc-library .npc-query input { min-width:0; padding-block:9px }
+@media (min-width:720px) and (max-height:800px) {
+  .npc-linked .npc-tag { display:none }
+  .npc-linked h1 { font-size:24px; margin:0 }
+  .npc-linked ~ .npc-categories { margin-top:8px }
+  .npc-linked ~ .npc-query { margin-block:9px 6px }
+  .npc-linked ~ .npc-results { max-height:27dvh }
+  .npc-linked ~ .npc-other { margin-top:8px }
+  .npc-linked ~ .npc-other button { padding:8px }
+}
+.npc-choice .native-detail { margin-left:auto; font-size:11px; color:#b2c7d4; display:grid; gap:3px }
+.npc-choice .native-detail select { font-size:12px; padding:5px; background:#101d28; color:#e4f2f8; border:1px solid #415865; border-radius:6px }
+.npc-choice .native-detail + .secondary { margin-left:0 }
+@media(max-width:719px){.npc-choice .native-detail { margin:0 }.npc-choice { flex-wrap:wrap }}
+.npc-report .native-setup { border:1px solid #465663; border-radius:8px; margin:8px 0; padding:10px 12px }
+.native-setup summary { margin:0; font-weight:600 }
+.npc-report .point-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px }
+.npc-report .point-grid input { min-width:0; width:100%; padding-inline:5px }
+.npc-report .point-edit { margin-block:10px; border-top:1px solid #3a4652; padding-block:6px }
+.native-setup fieldset { padding:4px 0; border:none; min-width:0; display:grid; gap:9px }
+.native-setup summary { overflow-wrap:anywhere; line-height:1.6 }
+.npc-report .native-setup { min-width:0 }
+.npc-report .native-setup select { min-width:0; max-width:100% }
+.native-setup .point-value { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; height:auto; padding:8px; overflow-wrap:anywhere }
+.native-setup .point-value span { font:12px monospace; color:#a2ced9 }

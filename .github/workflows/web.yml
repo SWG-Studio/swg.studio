@@ -1,0 +1,70 @@
+name: Web editor container
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/web.yml
+      - .dockerignore
+      - Dockerfile
+      - deploy/**
+      - tools/npc/**
+      - agent/**
+      - src/**
+      - public/**
+      - desktop/policy.ts
+      - tests/**
+      - package*.json
+      - index.html
+      - tsconfig.json
+      - vite.config.ts
+      - playwright.config.ts
+
+permissions:
+  contents: read
+
+jobs:
+  coolify-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the Coolify Dockerfile
+        run: docker build -t swg-studio:verify .
+      - name: Start the editor and check health
+        run: |
+          docker run -d --name swg-studio-verify --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+            --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 swg-studio:verify
+          # Docker can accept a connection before nginx binds its listener.
+          for attempt in {1..30}; do
+            if [ "$(curl -fsS --max-time 2 http://127.0.0.1:8080/healthz)" = ok ]; then exit 0; fi
+            if [ "$(docker inspect --format '{{.State.Running}}' swg-studio-verify)" != true ]; then break; fi
+            sleep 1
+          done
+          docker logs swg-studio-verify
+          exit 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install browser tests
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Check the offline adapter without game files
+        run: node --test tools/npc/swgweb.test.mjs tools/npc/swg-agent.test.mjs
+      - name: Run browser tests against the container
+        run: npx playwright test --config deploy/playwright.config.ts
+      - name: Check Docker health after browser tests
+        run: |
+          for attempt in {1..20}; do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' swg-studio-verify)" = healthy ]; then exit 0; fi
+            sleep 2
+          done
+          docker inspect --format '{{json .State.Health}}' swg-studio-verify
+          exit 1
+      - name: Stop the test container
+        if: always()
+        run: docker stop swg-studio-verify

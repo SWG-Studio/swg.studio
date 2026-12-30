@@ -1,0 +1,35 @@
+dialog:has(.connect) { width:min(460px,94vw); max-height:92dvh }
+.connect { font-size:12.5px; line-height:1.5; color:#c9cad6 }
+.connect p { margin:0 }
+.connect h3 { font-size:12px; font-weight:600; color:#f0f0f6; margin:18px 0 8px }
+.connect ul { list-style:none; margin:0; padding:0 }
+.connect-state { display:flex; align-items:center; gap:9px; min-height:22px; color:#e7e7ed }
+.connect-state i { width:8px; height:8px; border-radius:50%; background:#8d90a0 }
+.connect-state.ready i { background:#ac92ff }
+.connect-state.connected i { background:#70e6af }
+.connect-state.retrying i { background:#f2c591 }
+.connect details { margin-top:14px }
+.connect summary { cursor:pointer; color:#c6afff; border-radius:4px }
+.connect summary[hidden] { display:none }
+.connect-state.connected ~ details[open] summary { margin-bottom:12px }
+.connect .connect-copy { height:44px; margin:0; font-size:14px; font-weight:600 }
+.connect .connect-note { margin:10px 0 0; color:#a9abb9; font-size:12px }
+.connect input { margin:10px 0 0; padding:8px 10px; color:#c3b0ff; font-size:11.5px; text-overflow:ellipsis }
+.connect .secondary.wide { margin-top:14px }
+.ways { display:grid; grid-template-columns:1fr 1fr; gap:7px }
+.way { display:grid; grid-template-columns:auto 1fr; align-content:center; justify-content:start; justify-items:start; align-items:center; gap:1px 9px; padding:8px 11px; border:1px solid #393a44; border-radius:7px; background:#25262d; color:#eeeef4; text-decoration:none; text-align:left; font-weight:550; white-space:normal; line-height:1.4 }
+.way:hover { background:#33353d }
+.way:focus-visible { outline:2px solid var(--purple); outline-offset:1px }
+.way svg { grid-row:span 2; color:#b7a2f7 }
+.way small { color:#a9abb9; font-weight:400; font-size:11.5px; display:flex; align-items:center; gap:4px }
+.way small svg { color:#70e6af }
+.connect-examples li { color:#b9bac8; padding:2px 0 }
+.connect-activity li { display:flex; align-items:center; gap:8px; padding:3px 0; color:#e7e7ed }
+.connect-activity svg { color:#70e6af }
+.connect-activity em { flex:1; min-width:0; color:#f2c591; font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.connect-activity li:has(em) svg { color:#f2c591 }
+.connect-activity time { margin-left:auto; color:#a9abb9 }
+.connect-activity + p { margin-top:8px; color:#a9abb9 }
+.connect-package { margin-top:12px; padding:12px; border:1px solid #57468a; border-radius:8px; background:#2a2540 }
+.connect-package button { margin:9px 7px 0 0 }
+.connect-problem { display:flex; gap:9px; line-height:1.5; color:#f2c591; margin-top:8px }

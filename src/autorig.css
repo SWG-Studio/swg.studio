@@ -1,0 +1,20 @@
+.auto-rig strong { color:#f1effc }
+.rig-choices { display:grid; gap:7px }
+.rig-choices button { display:grid; justify-content:stretch; gap:4px; padding:10px 12px; text-align:left; white-space:normal; border:1px solid #40404d; border-radius:7px; background:#14141a }
+.rig-choices button[aria-checked=true] { border-color:var(--purple); background:#2c2440 }
+.rig-choices strong { font-size:12px }
+.rig-choices span { color:var(--muted); font-size:11px; line-height:1.45 }
+.avatar-tool.auto-rig .check { display:flex; margin:14px 0 }
+.avatar-tool.auto-rig .check input { width:15px; height:15px; margin:0; accent-color:var(--purple) }
+.avatar-tool.auto-rig .fine { color:var(--muted); font-size:11px; margin:12px 0 0 }
+.auto-rig progress { margin:12px 0 0 }
+.auto-rig .secondary { margin-top:8px }
+.auto-rig .quiet { margin-top:10px; padding:2px 0; color:var(--muted); font-size:11px; text-decoration:underline; text-underline-offset:2px }
+.auto-rig .quiet:hover { background:none; color:#e7e7ed }
+.swg-outputs { grid-template-columns:1fr 1fr; margin-bottom:14px }
+.swg-outputs button { align-content:start }
+.tre-file { margin-bottom:12px }
+.avatar-tool .motion-row { display:grid; grid-template-columns:110px 1fr; align-items:center; margin:5px 0 }
+.avatar-tool .motion-row select { margin:0; padding:6px }
+.copyable { margin:6px 0 12px; padding:9px 11px; overflow:auto; background:#14141a; border:1px solid #40404d; border-radius:6px; color:#dcd2ff; font-size:11px; user-select:all }
+@media (max-width:480px) { .swg-outputs { grid-template-columns:1fr } }

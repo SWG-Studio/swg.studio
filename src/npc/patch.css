@@ -1,0 +1,42 @@
+.npc-library:has(.npc-patch) { width:min(960px,96vw) }
+.npc-patch { padding:20px 26px; overflow-wrap:anywhere; font-size:13px }
+.npc-patch h2,.npc-patch h3,.npc-patch p { margin:0 }
+.npc-patch h2 { font-size:18px }
+.npc-patch h3 { font-size:14px; user-select:text }
+.npc-patch p { color:#b6c8d6; padding:8px 0 }
+.npc-patch button { padding:7px 11px; background:#1d3444; border:1px solid #354e5e; border-radius:7px }
+.npc-patch button:is(:hover,:focus-visible,[aria-pressed=true]):not(:disabled) { background:#215061; border-color:#77d7dc }
+.patch-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.patch-actions>:last-child { margin-left:auto }
+.patch-grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:14px; margin:6px 0 16px }
+.npc-patch .npc-query { margin:0 0 8px }
+.patch-results,.patch-list { max-height:40dvh; overflow:auto; overscroll-behavior:contain; padding:2px }
+.patch-results button,.patch-list button:first-child { display:block; text-align:left; background:none; border-color:transparent; font:12px/1.45 monospace; overflow-wrap:anywhere }
+.patch-results button { width:100% }
+.patch-results button+button { margin-top:2px }
+.patch-empty,.patch-file { padding:14px; background:#0c1821; border:1px solid #324858; border-radius:10px }
+.patch-empty { display:grid; place-items:center; color:var(--muted); text-align:center }
+.patch-file { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:10px; user-select:text }
+.native-fields .patch-results { max-height:180px }
+.native-fields .patch-results button { white-space:normal; overflow-wrap:anywhere }
+.native-fields fieldset { min-width:0; margin:8px 0; border:1px solid #435e72; border-radius:6px }
+.native-fields fieldset input[type=color] { height:36px; padding:2px }
+.native-fields .patch-actions { margin-block:8px }
+.native-fields summary { color:#91dbe0; cursor:pointer }
+.patch-file label { display:block; color:#b6c8d6; font-size:12px }
+.patch-file input,.patch-file textarea,.patch-file pre { display:block; width:100%; color:#e3eef3; background:#08121a; border:1px solid #405767; padding:8px; border-radius:6px; margin:4px 0 0; font:12px/1.5 monospace; user-select:text }
+.patch-file textarea { resize:vertical; min-height:90px; max-height:45dvh }
+.patch-file input:focus,.patch-file textarea:focus { outline:1px solid #7bd5df }
+.patch-file pre { max-height:170px; overflow:auto; white-space:pre }
+.patch-file figure { margin:0; text-align:center }
+.patch-file canvas { max-width:100%; max-height:210px; object-fit:contain }
+.patch-list { max-height:155px; margin-top:6px }
+.patch-list .patch-actions { border-top:1px solid var(--line); padding:3px 0 }
+.patch-list button:first-child { flex:1 1 110px }
+@media(max-width:650px) {
+  .patch-grid { grid-template-columns:minmax(0,1fr); gap:8px }
+  .patch-results { max-height:22dvh }
+  .npc-patch { padding:14px }
+  .npc-patch button { padding:7px }
+  .patch-file { padding:10px }
+}

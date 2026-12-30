@@ -1,0 +1,17 @@
+.reference { position:absolute; pointer-events:none; user-select:none }
+.reference.side { left:64px; bottom:44px; max-width:30%; max-height:42%; border-radius:8px; border:1px solid #ffffff2b; box-shadow:0 8px 26px #0007 }
+.reference.difference { mix-blend-mode:difference }
+.reference-edge { position:absolute; width:1px; background:#fff; box-shadow:0 0 6px #000a; pointer-events:none }
+.reference-bar { position:absolute; left:50%; top:54px; transform:translateX(-50%); display:flex; align-items:center; gap:3px; height:40px; padding:0 6px; white-space:nowrap }
+.reference-bar button:not(.icon) { gap:6px; height:28px; padding:0 9px; font-size:11.5px; border-radius:6px }
+.reference-bar input[type=range] { width:90px; margin:0 6px }
+.reference-bar>i { width:1px; height:20px; margin:0 4px; background:#ffffff1f }
+.compare { width:min(1000px,86vw) }
+.compare img { display:block; width:100%; border-radius:8px }
+.compare-scores { display:flex; align-items:end; gap:26px; margin:16px 0 8px }
+.compare-scores strong { font-size:30px }
+.compare-scores span { font-size:20px }
+.compare-scores small { display:block; color:var(--muted); font-size:11px; font-weight:450; margin-top:3px }
+.compare ul { margin:8px 0; padding-left:18px; line-height:1.7; color:#f2c591 }
+@media (max-width:860px) { .reference-bar span { display:none } .reference.side { left:12px } }
+dialog:has(.compare) { width:fit-content; max-width:94vw; max-height:92dvh; overflow:auto }

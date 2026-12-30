@@ -1,0 +1,45 @@
+.live { font-size:12.5px; line-height:1.5; color:#c9cad6 }
+.live p { margin:0; font-size:12.5px; line-height:1.55 }
+.live h3 { font-size:12px; font-weight:600; color:#f0f0f6; margin:18px 0 8px }
+.live p.connect-state { display:flex; align-items:center; gap:9px; margin-bottom:14px }
+.live p.connect-problem { margin-top:10px }
+.live p.connect-note { margin-top:12px; color:#a9abb9; font-size:12px }
+.live .live-main { height:44px; margin-top:14px; font-size:14px; font-weight:600 }
+.live .live-name { display:block; margin-top:14px; font-weight:550; color:#e7e7ed }
+.live input { margin:7px 0 0; font-weight:400 }
+.live input[readonly] { margin-top:10px; padding:8px 10px; color:#c3b0ff; font-size:11.5px; text-overflow:ellipsis }
+.live-people { list-style:none; margin:0; padding:0; max-height:190px; overflow:auto }
+.live-people li { display:flex; align-items:center; gap:10px; padding:4px 0; color:#e7e7ed }
+.live-people span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.live-people small { margin-left:auto; color:#a9abb9; font-size:11.5px; white-space:nowrap }
+.face { display:inline-flex; align-items:center; justify-content:center; width:25px; height:25px; flex-shrink:0; border-radius:50%; color:#17181d; font-size:10.5px; font-weight:700; font-style:normal }
+.face.away { opacity:.45 }
+.faces { display:flex; align-items:center; margin-right:4px }
+.faces button { border-radius:50%; margin-left:-6px; border:2px solid #17181d }
+.faces button:hover { transform:translateY(-1px); z-index:1 }
+.faces button[aria-pressed=true] { border-color:white; z-index:1 }
+.faces span { margin-left:4px; color:var(--muted) }
+.share { gap:7px; padding:0 12px }
+.share.on { border-color:#3f7d61; color:#8ff0c1 }
+.top-actions .export-menu { margin-left:2px }
+.tags { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:2 }
+.tags>div { position:absolute; left:0; top:0; transition:transform 80ms linear }
+.tags>div[hidden] { display:none }
+.tags svg { display:none }
+.tags .pointing svg { display:block }
+.tags span { position:absolute; left:0; top:0; transform:translate(-50%,-26px); padding:2px 8px; border-radius:9px; background:currentColor; font-size:11px; font-weight:600; white-space:nowrap }
+.tags .pointing span { transform:none; left:13px; top:14px }
+.tags span { -webkit-text-fill-color:#17181d }
+.follow { position:absolute; left:50%; top:62px; transform:translateX(-50%); z-index:4; height:30px; padding:0 13px; border:1px solid; border-radius:15px; background:#1d1e25e6; font-size:12px }
+.live-note { position:absolute; left:50%; bottom:42px; transform:translateX(-50%); z-index:4; margin:0; padding:7px 14px; border:1px solid #494950; border-radius:8px; background:#272931; color:white; font-size:12px; white-space:nowrap }
+.tree-row em { width:8px; height:8px; margin-right:4px; flex-shrink:0; border-radius:50% }
+.visiting { position:fixed; inset:0; z-index:79; cursor:progress }
+@media (max-width:860px) {
+  .share span { display:none }
+  .share { padding:0 9px }
+  .faces button:nth-child(n+3), .faces span { display:none }
+  .live-note { white-space:normal; width:80% }
+}
+@media (max-width:650px) {
+  .app .project-name { max-width:31%; left:37% }
+}

@@ -1,0 +1,25 @@
+# Allow only the browser build inputs. Local projects and proof captures must
+# stay out of the Docker build context, including on a developer workstation.
+**
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!desktop/policy.ts
+!deploy/nginx.conf
+!deploy/agent.sh
+!agent/*.mjs
+!agent/*.mts
+!src/**/*.ts
+!src/**/*.tsx
+!src/**/*.css
+!src/material/presets.webp
+!public/mark.svg
+!public/swgweb/**
+**/*.tre
+**/*.toc
+!public/autorig/*
+!public/build/*
+**/private/**
+**/proof/**
