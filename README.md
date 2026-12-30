@@ -11,12 +11,18 @@ Open the root domain for the launcher. One Docker image serves every workspace. 
 - **3D Studio** opens the editor and local TRE library described below.
 - **World Builder** outlines the planned snapshot editor and live server support.
 - **Scene Builder** opens the [CUEmu asset viewer](https://cuemu.galaxiesreborn.com/assetviewer) scene loader at Theed starport on Naboo or Mos Eisley on Tatooine. Switch between Standard, Standard + PBR and HD + PBR, adjust the time of day and orbit the subject. The viewer requires WebGPU.
-- **Editable sandbox** uses the CUEmu archive reader and world decoder. Select a complete pre-CU TRE set, or select matching TREs with a JSON or CFG archive profile and any required TOCs. Choose a planet, click the map, then choose **Load region**. Use arrow keys to adjust the target. Click the loaded terrain or a structure to place a prop or imported GLB. Shift-click a snapshot mesh to select it for copying. The editable view uses Three.js with a single ground texture and static snapshot meshes. It omits animated actors, water and foliage. Export a PNG before changing regions. Placements are temporary.
+- **Editable sandbox** uses the CUEmu archive reader and world decoder. Select a complete pre-CU TRE set, or select matching TREs with a JSON or CFG archive profile and any required TOCs. Choose a planet, click the map, then choose **Load region**. Use arrow keys to adjust the target. Click the loaded terrain or a structure to place a prop or imported GLB. Shift-click a snapshot mesh to select it for copying. The editable view uses Three.js with a single ground texture and static snapshot meshes. It omits animated actors, water and foliage. Save a scene before changing regions.
 - **[Add your tool](tools/addons)** explains kit and feature PRs, the standalone Docker contract and agent instructions.
 
 Star Wars Galaxies Studio project files use `.swgs`. The 3D editor also accepts `.swgstudio` and `.etek` files containing compatible Studio project JSON.
 
 In the editable sandbox, choose an object category or search by item name, file path or several words in any order. Try “house”, “rifle” or “red shirt”. Named color matches appear before optional clothing tints. The picker indexes standalone TRE directories, shows English labels when available and marks reference files separately. TOC-only volumes can supply scene data without exposing a searchable directory. Some templates lack a standalone model or require additional client files.
+
+### Edit and save a scene
+
+Click a placed object or pick it in **Placed objects**. Use **Move**, **Rotate** or **Scale** to drag the handles, or edit individual values below the viewport. Move uses east, up and north in meters from the region center. Rotation uses XYZ degrees and scale uses XYZ multipliers. **Duplicate** creates a separate copy two meters east. **Delete** removes the selection. **Undo** covers the last 50 edits in this region. Return to **Place** to add more objects.
+
+**Save scene .swgs** downloads a Scene Builder project containing the planet, region, camera, render mode, selection, asset references and object transforms. It contains no TRE or GLB bytes. In a fresh tab, link the same archives, wait for the catalog and add the original local GLBs before choosing **Open scene .swgs**. GLB references use file contents, so renaming a GLB is safe. Snapshot copies require matching regional geometry. If a referenced asset cannot be restored, the current scene stays open. The sandbox supports up to 1,000 placements per scene and project files up to 1.5 MB. **Export PNG** hides the editing handles.
 
 Use [Connect Agent](docs/agent.md) in the active workspace to share a private link. Scene Builder supports catalog searches, object placement, undo and previews.
 

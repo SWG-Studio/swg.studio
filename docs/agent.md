@@ -18,7 +18,24 @@ The launcher and planned World Builder provide read-only workspace information. 
 - **Game scenes** supports `view_location` with `theed` or `eisley`. Both tabs accept `render_mode` with 0 for Standard, 1 for Standard + PBR or 2 for HD + PBR.
 - **Editable sandbox** requires the user to select archives locally. Check `catalogStatus` before searching. Use `load_region` with a planet and absolute east and north coordinates. Poll `get_scene` until loading finishes. The agent cannot change regions while placements exist.
 - Search with `search_assets` by category, item name or path. Page through results with `offset` in steps of 40. Use the exact ID of a placeable result with `place_asset`. Its east and north coordinates are offsets from the region center in meters, each between −64 and 64. A result marked “tint” applies a preview color. Reference files cannot be placed.
-- Check the result with `get_preview`. Use `undo` to remove the most recent placement, including one made by the user. Leave the private invite out of screenshots, logs and project files.
+- Check the result with `get_preview`. Use `undo` to reverse the most recent placement, transform, duplication or deletion, including one made by the user. Leave the private invite out of screenshots, logs and project files.
+
+### Scene Builder editing
+
+Use `get_scene` to inspect the current selection and placements. Each placement has its own stable ID. Asset IDs are for `place_asset`. Edit commands use placement IDs. Omit the ID on edit commands to target the current selection.
+
+| Tool | Arguments and result |
+| --- | --- |
+| `select_object` | Pass `id` to select a placement. Omit it to clear the selection. |
+| `move_object` | Set `position` to [east, up, north] in meters from the region center. Preserve the current up value for a horizontal move. |
+| `rotate_object` | Set `rotation` to XYZ Euler degrees. The renderer axes point west, up and north. |
+| `scale_object` | Set `scale` to three positive XYZ multipliers from 0.001 through 1,000. |
+| `duplicate_object` | Creates and selects a new placement two meters east. Use the returned ID for subsequent edits. |
+| `delete_object` | Removes one placement. |
+| `save_scene` | Returns `filename` and `project` as a JSON string. Write the string unchanged to the .swgs file. Pass `download: true` for a browser download when requested. |
+| `open_scene` | Pass the saved file text as `project`. Set `replace: true` only with permission to replace existing placements. Wait until `get_scene` reports an empty `busy` value, check `error`, then inspect the restored IDs. |
+
+Transforms are absolute. The UI and agent share the same edit history. The user must link the matching TREs and any referenced GLBs locally. Do not send game files through the relay. Scene Builder projects use `swgs-scene-1`. Open 3D Studio projects in the 3D editor.
 
 An agent needs to be able to run commands to use a pasted link. For other apps, or to keep the connection for next time, use the buttons in the same dialog.
 

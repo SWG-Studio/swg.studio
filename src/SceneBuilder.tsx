@@ -4,6 +4,9 @@ import {assetBlob,catalog,kit,results,tinted,categories,type Asset} from './scen
 import {indexTreFiles,type TreLibrary} from './npc/treLibrary'
 import {useMemo,useEffect,useRef,useState} from 'react'
 import * as T from 'three/webgpu'
+import {SceneInspector,type Tool} from './SceneInspector'
+import {glbKey,objectLimit,parseScene,planets,projectLimit,record,snapshotKey,transform,type Placement,type SceneProject,type Transform,type Triple} from './sceneProject'
+import {TransformControls} from 'three/addons/controls/TransformControls.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -11,9 +14,17 @@ import {renderer} from './links'
 
 import {connect,type SceneArchive,type Region} from './sceneArchive'
 
-const planets=['Tatooine','Naboo','Corellia','Dantooine','Dathomir','Endor','Lok','Rori','Talus','Yavin4']
+
 const modes=['Standard','Standard + PBR','HD + PBR']
-type Placement={point:T.Vector3,model:T.Group}
+const propNames=['Dome','Antenna','Crate']
+const degrees=180/Math.PI
+function snapshot(source:T.Group){
+  const model=source.clone()
+  model.userData.asset=snapshotKey(source)
+  model.name='Snapshot mesh'
+  model.matrix.setPosition(0,0,0)
+  return model
+}
 function prop(id:number){
   const group=new T.Group()
   function add(geometry:T.BufferGeometry,y:number,color:string){
@@ -34,6 +45,8 @@ function prop(id:number){
     add(new T.BoxGeometry(1.4,1.2,1.4),.52,'#bf6e3e')
     add(new T.BoxGeometry(1.46,.22,1.46),.8,'#495263')
   }
+  group.userData.asset='kit/'+id
+  group.name=propNames[id]
   return group
 }
 
@@ -51,16 +64,76 @@ export default function SceneBuilder(){
   const [catalogStatus,indexStatus]=useState('')
   const [native,setNative]=useState<T.Group>()
   const assets=useMemo(()=>[
-    ...['Dome','Antenna','Crate',...models.map(m=>m.name)].map(kit),
+    ...[...propNames,...models.map(m=>m.name)].map(kit),
     ...(picked?[kit('Selected snapshot mesh',-1)]:[]),...index
   ],[index,models,picked])
   const selected=item===-2?native?.name:assets.find(a=>a.model===item)?.name
   const props=useRef<T.Group[]>([])
   const [error,fail]=useState('')
   const canvas=useRef<HTMLCanvasElement>(null),map=useRef<HTMLCanvasElement>(null)
-  const view=useRef<{scene:T.Scene,camera:T.PerspectiveCamera,render:T.WebGPURenderer}|null>(null)
+  const view=useRef<{controls:OrbitControls,gizmo:TransformControls,helpers:T.Group,scene:T.Scene,camera:T.PerspectiveCamera,render:T.WebGPURenderer}|null>(null)
+  const [selection,focus]=useState<string|null>(null)
+  const [tool,changeTool]=useState<Tool>('place')
+  const [history,setHistory]=useState<{objects:Placement[],selection:string|null}[]>([])
+  const active=objects.find(o=>o.id===selection)
+  const projectFile=useRef<HTMLInputElement>(null)
   const [ready,setReady]=useState(false)
   const [x,z]=point
+  function reset(next:Placement[]=[],id:string|null=null){
+    setHistory([]);place(next);focus(id);changeTool(id?'translate':'place')
+  }
+  function commit(next:Placement[],id:string|null){
+    if(next.length>objectLimit)throw Error('A scene supports up to '+objectLimit+' placements.')
+    setHistory(list=>[...list.slice(-49),{objects,selection}])
+    place(next);focus(id);fail('')
+  }
+  function add(model:T.Group,point:T.Vector3){
+    const obj:Placement={id:crypto.randomUUID(),model,name:model.name,asset:model.userData.asset,
+      position:[-point.x,point.y,point.z],rotation:[0,0,0],scale:[1,1,1]}
+    commit([...objects,obj],obj.id)
+    return record(obj)
+  }
+  function find(id:unknown=selection){
+    const target=objects.find(o=>o.id===id)
+    if(!target)throw Error('Select a placed object or supply a valid placement ID.')
+    return target
+  }
+  function selectObject(id:string|null){
+    if(id)find(id)
+    focus(id)
+    if(id&&tool==='place')changeTool('translate')
+  }
+  function edit(o:Placement,value:Transform){
+    const next={...o,...transform(value)}
+    commit(objects.map(row=>row===o?next:row),o.id)
+    return record(next)
+  }
+  function duplicate(o:Placement){
+    const position:Triple=[o.position[0]+2,o.position[1],o.position[2]]
+    const next={...o,...transform({...o,position}),id:crypto.randomUUID()}
+    commit([...objects,next],next.id)
+    changeTool('translate')
+    return record(next)
+  }
+  function remove(o:Placement){
+    commit(objects.filter(row=>row!==o),selection===o.id?null:selection)
+    return {deleted:o.id}
+  }
+  function undo(){
+    const previous=history.at(-1)
+    if(!previous)throw Error('Nothing to undo.')
+    place(previous.objects);focus(previous.selection);setHistory(history.slice(0,-1))
+    return {remaining:previous.objects.length,selection:previous.selection}
+  }
+  function attempt(action:()=>unknown){
+    try{action()}catch(e){fail(String(e))}
+  }
+  function picture(){
+    const {scene,render,camera,helpers}=view.current!
+    helpers.visible=false
+    try{render.render(scene,camera);return canvas.current!.toDataURL()}
+    finally{helpers.visible=true;render.render(scene,camera)}
+  }
   useEffect(()=>()=>{job.current?.abort();archives?.reader.close()},[archives])
   useEffect(()=>{
     if(!archives)return
@@ -90,7 +163,7 @@ export default function SceneBuilder(){
     try{
       const next=await connect(files)
       display(undefined)
-      place([])
+      reset()
       mount(next)
     }catch(e){fail(String(e))}
     finally{report('')}
@@ -131,7 +204,7 @@ export default function SceneBuilder(){
       const next=await archives.load(target.toLowerCase(),east,north,request.signal,report)
       if(request.signal.aborted){next.dispose();return}
       choose(target);locate([east,north]);display(next)
-      place([])
+      reset()
     }catch(e){fail(String(e))}
     finally{report('')}
   }
@@ -139,7 +212,13 @@ export default function SceneBuilder(){
     const el=canvas.current!, scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.1,800)
     camera.position.set(24,36,45)
     const render=new T.WebGPURenderer({canvas:el,antialias:true,forceWebGL:true})
+    const gizmo=new TransformControls(camera,el)
+    gizmo.size=.7
+    const helpers=new T.Group()
+    helpers.add(gizmo.getHelper())
+    scene.add(helpers)
     const controls=new OrbitControls(camera,el)
+    gizmo.addEventListener('dragging-changed',e=>{controls.enabled=!e.value})
     controls.maxPolarAngle=Math.PI*.49
     controls.enablePan=true
     controls.minDistance=5
@@ -159,16 +238,17 @@ export default function SceneBuilder(){
     const observer=new ResizeObserver(resize)
     render.init().then(()=>{
       if(closed)return
-      view.current={camera,scene,render}
+      view.current={camera,scene,render,controls,gizmo,helpers}
+      gizmo.addEventListener('change',draw)
       controls.addEventListener('change',draw)
       observer.observe(el)
       setReady(true)
     }).catch(()=>fail('Unable to start 3D rendering. Check WebGL support.'))
-    return ()=>{closed=true;observer.disconnect();controls.dispose();render.dispose()}
+    return ()=>{closed=true;observer.disconnect();controls.dispose();gizmo.removeEventListener('change',draw);gizmo.dispose();render.dispose();view.current=null}
   },[])
   useEffect(()=>{
     if(!ready)return
-    const {camera,scene,render}=view.current!
+    const {camera,scene,render,gizmo,helpers}=view.current!
     render.setPixelRatio(mode===2?2:1)
     if(!region){render.render(scene,camera);return}
     const {group}=region
@@ -184,27 +264,60 @@ export default function SceneBuilder(){
     group.traverse(shade)
     const instances=objects.map(o=>{
       const copy=cloneRig(o.model)
-      if(copy.matrixAutoUpdate)copy.position.add(o.point)
-      else copy.matrix.setPosition(o.point)
-      copy.traverse(shade)
-      scene.add(copy)
-      return copy
+      const instance=new T.Group()
+      instance.add(copy)
+      instance.position.set(-o.position[0],o.position[1],o.position[2])
+      instance.rotation.set(o.rotation[0]/degrees,o.rotation[1]/degrees,o.rotation[2]/degrees)
+      instance.scale.fromArray(o.scale)
+      instance.traverse(shade)
+      scene.add(instance)
+      return instance
     })
+    const target=instances[objects.findIndex(o=>o.id===selection)]
+    const box=target?new T.BoxHelper(target,0x49ecd5):null
+    if(box)helpers.add(box)
+    if(target&&tool!=='place'&&!busy){
+      gizmo.setMode(tool)
+      gizmo.attach(target)
+    }
+    const refresh=()=>{box?.update();render.render(scene,camera)}
+    const finish=()=>{
+      if(!target||!active)return
+      const {position:p,rotation:r,scale:s}=target
+      try{
+        edit(active,{position:[-p.x,p.y,p.z],rotation:[r.x*degrees,r.y*degrees,r.z*degrees],scale:s.toArray()})
+      }catch(e){
+        target.position.set(-active.position[0],active.position[1],active.position[2])
+        target.rotation.set(...active.rotation.map(n=>n/degrees) as Triple)
+        target.scale.fromArray(active.scale)
+        refresh();fail(String(e))
+      }
+    }
+    gizmo.addEventListener('objectChange',refresh)
+    gizmo.addEventListener('mouseUp',finish)
     render.render(scene,camera)
     const el=canvas.current!
-    let down=[0,0]
-    el.onpointerdown=e=>{down=[e.clientX,e.clientY]}
+    let down:number[]|undefined
+    el.onpointerdown=e=>{down=gizmo.dragging||busy?undefined:[e.clientX,e.clientY]}
     el.onpointerup=e=>{
-      if(e.button!==0||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return
+      if(!down||e.button!==0||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return
       const rect=el.getBoundingClientRect(),ray=new T.Raycaster()
       ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera)
       const hit=ray.intersectObject(group,true)[0]
+      const placed=ray.intersectObjects(instances,true)[0]
+      if(!e.shiftKey&&placed&&(!hit||placed.distance<=hit.distance)){
+        let root=placed.object
+        while(root.parent&&root.parent!==scene)root=root.parent
+        selectObject(objects[instances.indexOf(root as T.Group)].id)
+        return
+      }
+      if(!e.shiftKey&&tool!=='place'){focus(null);return}
       if(hit){
         if(e.shiftKey){
           const source=hit.object.parent
           if(source instanceof T.Group&&source!==group){
             pick(source)
-            select(-1)
+            select(-1);changeTool('place')
           }
           return
         }
@@ -213,28 +326,32 @@ export default function SceneBuilder(){
         else if(item>=0)model=item<3?(props.current[item]??=prop(item)):models[item-3]
         if(item===-1){
           if(!picked)return
-          model=picked.clone()
-          model.matrix.setPosition(0,0,0)
+          model=snapshot(picked)
           model.children.forEach((child,i)=>{
             if(child instanceof T.Mesh)child.material=originals.get(picked.children[i] as T.Mesh)??child.material
           })
         }
-        if(model)place(old=>[...old,{point:hit.point,model}])
+        if(model)attempt(()=>add(model,hit.point))
       }
     }
     return ()=>{
       el.onpointerdown=el.onpointerup=null
+      gizmo.removeEventListener('objectChange',refresh)
+      gizmo.removeEventListener('mouseUp',finish)
+      gizmo.detach()
+      if(box){helpers.remove(box);box.dispose()}
       scene.remove(group,...instances)
       for(const [mesh,original] of originals){
         if(!Array.isArray(mesh.material))mesh.material.dispose()
         mesh.material=original
       }
     }
-  },[ready,region,mode,objects,item,models,picked,native])
-  async function selectAsset(asset:Asset){
+  },[ready,region,mode,objects,item,models,picked,native,selection,tool,busy])
+  async function selectAsset(asset:Asset,restore=false){
+    if(!restore)changeTool('place')
     if(asset.model!==undefined){select(asset.model);return}
     if(!archives||!library||!asset.placeable)throw Error('Choose a model from the linked TREs.')
-    report('Loading '+asset.name+'…')
+    if(!restore)report('Loading '+asset.name+'…')
     fail('')
     try{
       const blob=await assetBlob(library,asset.original??asset.id,path=>archives.appearance(path))
@@ -250,10 +367,9 @@ export default function SceneBuilder(){
         if(m instanceof T.Mesh)for(const mat of [m.material].flat())mat.color?.set(asset.tint)
       })
       root.userData.asset=asset.id
-      setNative(root)
-      select(-2)
+      if(!restore){setNative(root);select(-2)}
       return root
-    }finally{report('')}
+    }finally{if(!restore)report('')}
   }
   async function addFiles(files:File[]){
     fail('')
@@ -264,7 +380,8 @@ export default function SceneBuilder(){
       }))
       const batch:T.Group[]=[]
       for(const file of files){
-        const {scene}=await loader.parseAsync(await file.arrayBuffer(),'')
+        const data=await file.arrayBuffer()
+        const {scene}=await loader.parseAsync(data,'')
         const bounds=new T.Box3().setFromObject(scene)
         if(bounds.isEmpty())throw Error()
         const scale=3/bounds.getSize(new T.Vector3()).length()
@@ -273,19 +390,97 @@ export default function SceneBuilder(){
         const root=new T.Group()
         root.add(scene)
         root.scale.setScalar(scale)
-        root.name=file.name
+        root.name=file.name.slice(0,256)
+        root.userData.asset=await glbKey(data)
         batch.push(root)
       }
       load(old=>[...old,...batch])
-      select(3+models.length)
+      select(3+models.length);changeTool('place')
     }catch{fail('Choose self-contained GLB models with embedded textures.')}
+  }
+  function resolveAsset(id:string){
+    const variant=/^tint:([a-z]+):(.+)$/.exec(id)
+    const original=assets.find(a=>a.id===(variant?.[2]??id))
+    return original&&variant?tinted(original,variant[1]):original
+  }
+  function saveScene(download=true){
+    if(!region||!view.current)throw Error('Load a region first.')
+    const {camera,controls}=view.current
+    const scene:SceneProject={format:'swgs-scene-1',planet,east:region.east,north:region.north,mode,
+      camera:{eye:camera.position.toArray(),target:controls.target.toArray()},selection,objects:objects.map(record)}
+    const project=JSON.stringify(scene)
+    parseScene(project)
+    const filename=planet+'-'+region.east+'-'+region.north+'.swgs'
+    if(download){
+      const link=document.createElement('a')
+      link.href=URL.createObjectURL(new Blob([project],{type:'application/json'}))
+      link.download=filename
+      link.click()
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+    }
+    return {filename,project}
+  }
+  async function restore(project:SceneProject){
+    if(!archives||!view.current)throw Error('Choose matching TRE archives before opening a project.')
+    const {planet:target,east,north}=project
+    const request=job.current=new AbortController()
+    report('Restoring scene…');fail('')
+    let next:Region|undefined
+    try{
+      const cache=new Map<string,T.Group>()
+      for(const {asset,name} of project.objects){
+        if(cache.has(asset)||asset.startsWith('snapshot:'))continue
+        let model:T.Group|undefined
+        if(asset.startsWith('glb:')){
+          model=models.find(m=>m.userData.asset===asset)
+          if(!model)throw Error('Add the original GLB for '+name+' and reopen the project.')
+        }else if(/^kit\/[012]$/.test(asset)){
+          const id=Number(asset.slice(-1))
+          model=props.current[id]??=prop(id)
+        }else{
+          const entry=resolveAsset(asset)
+          if(!entry?.placeable||entry.model!==undefined)throw Error('Missing '+name+'. Check the TRE set and wait for indexing to finish.')
+          model=await selectAsset(entry,true)
+        }
+        request.signal.throwIfAborted()
+        if(!model)throw Error('Could not restore '+name)
+        cache.set(asset,model)
+      }
+      next=await archives.load(target.toLowerCase(),east,north,request.signal,report)
+      request.signal.throwIfAborted()
+      if(next.east!==east||next.north!==north)throw Error('This archive set returned a different region.')
+      const snapshots=new Map<string,T.Group>()
+      for(const source of next.group.children)if(source instanceof T.Group)snapshots.set(snapshotKey(source),source)
+      const restored=project.objects.map(o=>{
+        const source=snapshots.get(o.asset)
+        const model=cache.get(o.asset)??(source&&snapshot(source))
+        if(!model)throw Error('Missing snapshot mesh. Reconnect the original TREs.')
+        return {...o,model}
+      })
+      const {camera,controls}=view.current
+      camera.position.fromArray(project.camera.eye)
+      controls.target.fromArray(project.camera.target)
+      controls.update()
+      choose(target);locate([east,north]);quality(project.mode)
+      display(next);reset(restored,project.selection)
+      next=undefined
+    }catch(e){next?.dispose();fail(String(e));throw e}
+    finally{report('')}
+  }
+  async function openFile(file:File){
+    try{
+      if(file.size>projectLimit)throw Error('Scene project exceeds 1.5 MB.')
+      const project=parseScene(await file.text())
+      if(objects.length&&!window.confirm('Replace the current scene with this project?'))return
+      await restore(project)
+    }catch(e){fail(String(e))}
   }
   useWorkspace(async({tool,args})=>{
     if(tool==='get_scene')return {
       workspace:'Editable sandbox',planet,planets,target:point,busy,error,profile:archives?.policy,catalogStatus,
       region:region&&{east:region.east,north:region.north,snapshotObjects:region.count},
-      categories,selected,placements:objects.map(o=>({asset:o.model.userData.asset||o.model.name,east:-o.point.x,north:o.point.z})),
-      actions:['search_assets','load_region','place_asset','render_mode','get_preview','undo']
+      categories,selectedAsset:selected,selection,mode,placements:objects.map(record),
+      actions:['search_assets','load_region','place_asset','select_object','move_object','rotate_object','scale_object','duplicate_object','delete_object','save_scene','open_scene','render_mode','get_preview','undo']
     }
     if(tool==='search_assets'){
       const kind=categories.find(c=>c.toLowerCase()===String(args.category||'All').toLowerCase())
@@ -294,6 +489,13 @@ export default function SceneBuilder(){
       return {total,hits:hits.map(({id,name,category,placeable})=>({id,name,category,placeable})),catalogStatus}
     }
     if(busy)throw Error('Wait for '+busy)
+    if(tool==='open_scene'){
+      if(!archives||!ready)throw Error('Connect matching archives first.')
+      if(objects.length&&args.replace!==true)throw Error('Save the current scene and set replace to true to replace it.')
+      const project=parseScene(String(args.project))
+      void restore(project).catch(e=>fail(String(e)))
+      return {loading:true,next:'Poll get_scene for completion and check error.'}
+    }
     if(tool==='load_region'){
       if(!archives)throw Error('The user must choose local TREs first.')
       if(objects.length)throw Error('Changing regions would discard placements. Ask the user to change regions.')
@@ -304,19 +506,22 @@ export default function SceneBuilder(){
     }
     if(tool==='render_mode'){quality(Number(args.mode));return {mode:args.mode}}
     if(!region||!view.current)throw Error('Load a region first.')
-    if(tool==='get_preview'){
-      const {render,scene,camera}=view.current
-      render.render(scene,camera)
-      return {png:canvas.current!.toDataURL()}
+    if(tool==='get_preview')return {png:picture()}
+    if(tool==='save_scene')return saveScene(args.download===true)
+    if(tool==='undo')return undo()
+    if(tool==='select_object'){
+      const id=args.id===undefined?null:find(args.id).id
+      selectObject(id);return {selection:id}
     }
-    if(tool==='undo'){
-      if(!objects.length)throw Error('No placements to undo.')
-      place(old=>old.slice(0,-1));return {remaining:objects.length-1}
+    if(tool==='duplicate_object')return duplicate(find(args.id))
+    if(tool==='delete_object')return remove(find(args.id))
+    if(tool==='move_object'||tool==='rotate_object'||tool==='scale_object'){
+      const o=find(args.id)
+      const key=tool==='move_object'?'position':tool==='rotate_object'?'rotation':'scale'
+      return edit(o,{...o,[key]:args[key]})
     }
     if(tool==='place_asset'){
-      const variant=/^tint:([a-z]+):(.+)$/.exec(String(args.id))
-      const original=assets.find(a=>a.id===(variant?.[2]??args.id))
-      const asset=original&&variant?tinted(original,variant[1]):original
+      const asset=resolveAsset(String(args.id))
       if(!asset?.placeable||asset.model===-1)throw Error('Choose a placeable asset from search_assets.')
       const ray=new T.Raycaster(new T.Vector3(-Number(args.east),10000,Number(args.north)),new T.Vector3(0,-1,0))
       const hit=ray.intersectObject(region.ground)[0]
@@ -325,21 +530,20 @@ export default function SceneBuilder(){
       const model=id===undefined?await selectAsset(asset):id<3?(props.current[id]??=prop(id)):models[id-3]
       if(!model)throw Error('Model unavailable.')
       model.name=asset.name
-      place(old=>[...old,{point:hit.point,model}])
-      return {placed:asset.name,east:args.east,north:args.north}
+      return add(model,hit.point)
     }
     throw Error('Tool unavailable in the sandbox.')
   })
   return <main className="builder">
     <h2>Editable sandbox</h2>
-    <p>Choose your game archives, pick a planet, then click its map and load the region. Click terrain or a building to place an object. Shift-click a snapshot mesh to copy it, then click to place a copy. Drag to orbit, right-drag to pan and scroll to zoom.</p>
+    <p>Choose your game archives, pick a planet, then click its map and load the region. In Place mode, click terrain or a building to add an object. Click a placed object to select it. Drag the handles or edit the values below. Shift-click a snapshot mesh to copy it, then click to place a copy. Drag to orbit, right-drag to pan and scroll to zoom.</p>
     <div className="workbench">
       <aside>
         <label>Local TREs and optional profile<input type="file" multiple disabled={!!busy} accept=".tre,.toc,.cfg,.json" onChange={e=>void open(Array.from(e.target.files||[]))}/></label>
         <small>{archives?.policy||'Files stay on this device. Select a complete pre-CU set or include a matching mount profile.'}</small>
         <label>Planet<select disabled={!!busy} value={planet} onChange={e=>{
           choose(e.target.value);locate(e.target.value==='Naboo'?[-4861,4151]:e.target.value==='Tatooine'?[3470,-4884]:[0,0])
-          display(undefined);place([])
+          display(undefined);reset()
         }}>{planets.map(name=><option key={name} value={name}>{name==='Yavin4'?'Yavin IV':name}</option>)}</select></label>
         <canvas hidden={!atlas} width="1024" height="1024" aria-label="Choose map location" tabIndex={0} ref={map}
           onKeyDown={e=>{
@@ -358,25 +562,36 @@ export default function SceneBuilder(){
           choose={a=>void selectAsset(a).catch(e=>fail(String(e)))}/>
         {catalogStatus&&<small>{catalogStatus}</small>}
         <label>Add local GLB files<input type="file" multiple accept=".glb" onChange={e=>void addFiles(Array.from(e.target.files||[]))}/></label>
-        <button disabled={!objects.length} onClick={()=>place(objects.slice(0,-1))}>Undo placement</button>
+
       </aside>
       <div className="preview">
+        <div className="project-actions">
+          <button disabled={!region||!!busy} onClick={()=>attempt(()=>saveScene())}>Save scene .swgs</button>
+          <button disabled={!ready||!archives||!!busy} onClick={()=>projectFile.current?.click()}>Open scene .swgs</button>
+          <input ref={projectFile} hidden type="file" accept=".swgs" aria-label="Scene project" onChange={e=>{
+            const file=e.target.files?.[0]
+            e.target.value=''
+            if(file)void openFile(file)
+          }}/>
+        </div>
         {busy&&<p role="status">{busy}</p>}
         {region&&<small title={region.detail}>{planet} · {region.east}, {region.north} · {region.count} snapshot objects · {region.source}</small>}
         {!region&&!busy&&<small>Choose local archives to start the CUEmu scene loader.</small>}
         <canvas ref={canvas} aria-label="3D scene"/>
+        {region&&<SceneInspector objects={objects} active={active} select={selectObject}
+          tool={tool} changeTool={changeTool} disabled={!!busy}
+          update={value=>attempt(()=>edit(find(),value))} duplicate={()=>attempt(()=>duplicate(find()))}
+          remove={()=>attempt(()=>remove(find()))} canUndo={!!history.length} undo={undo}/>}
         <div><select aria-label="Render mode" value={mode} onChange={e=>quality(+e.target.value)}>{modes.map((name,i)=><option key={i} value={i}>{name}</option>)}</select>
         <button disabled={!ready||!region||!!busy} onClick={()=>{
-          const {scene,render,camera}=view.current!
-          render.render(scene,camera)
           const a=document.createElement('a')
-          a.href=canvas.current!.toDataURL()
+          a.href=picture()
           a.download=planet+'-'+region?.east+'-'+region?.north+'.png'
           a.click()
         }}>Export PNG</button></div>
         {error&&<p role="alert">{error}</p>}
       </div>
     </div>
-    <p>HD exports at double resolution. For HD textures, prepare your assets with <a href={renderer}>HD re-render</a>. Loading another region or leaving the sandbox clears placements.</p>
+    <p>HD exports at double resolution. For HD textures, prepare your assets with <a href={renderer}>HD re-render</a>. Save before changing regions. To reopen a project, link the original TREs and add any referenced GLBs first.</p>
   </main>
 }

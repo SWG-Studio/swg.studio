@@ -237,7 +237,26 @@ const sceneTools = [
   tool('place_asset','Place an exact search result on terrain. East and north are offsets in meters from the region center.',{
     id:text(512,'Asset ID from search_assets'),east:offset,north:offset
   }),
-  tool('undo','Remove the last sandbox placement.'),
+  tool('select_object','Select a placement by ID. Omit id to clear selection.',{id},[]),
+  tool('move_object','Set the absolute position of a placement. Defaults to the selection.',{
+    id,position:vector('East, up, north in meters relative to the region center at ground level')
+  },['position']),
+  tool('rotate_object','Set the absolute rotation of a placement. Defaults to the selection.',{
+    id,rotation:vector('XYZ Euler angles in degrees around the renderer axes (west, up, north)')
+  },['rotation']),
+  tool('scale_object','Set the absolute scale of a placement. Defaults to the selection.',{
+    id,scale:vector('XYZ multipliers between 0.001 and 1000')
+  },['scale']),
+  tool('duplicate_object','Duplicate a placement two meters east and select the copy. Defaults to the selection.',{id},[]),
+  tool('delete_object','Delete a placement. Defaults to the selection. Undo restores it.',{id},[],{destructiveHint:true}),
+  tool('save_scene','Return filename and project JSON for a .swgs file. Optionally download it in the user’s browser.',{
+    download:flag('Start a local download if the user requests it')
+  },[]),
+  tool('open_scene','Restore a .swgs project with the current local TREs and GLBs. Poll get_scene until busy clears and check error.',{
+    project:text(1500000,'JSON string returned by save_scene or provided by the user'),
+    replace:flag('Set only with permission to replace existing placements')
+  },['project'],{destructiveHint:true}),
+  tool('undo','Undo the most recent placement, transform, duplication or deletion.'),
   tool('get_preview','Return a PNG of the loaded editable region.',{},[],read)
 ]
 export function workspaceTools(workspace) {
