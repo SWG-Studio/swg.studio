@@ -78,6 +78,7 @@ test('decode CKAT static and animated joints with independent component ranges',
   await button('File').click()
   await button('Save project…').click()
   const project=await readFile(await (await savingProject).path())
+  expect((await savingProject).suggestedFilename()).toMatch(/\.swgs$/i)
   await button('File').click()
   await button('New scene').click()
   await button('SWG Studio').click()

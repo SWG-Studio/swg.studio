@@ -13,7 +13,8 @@ const tool=location.hostname.split('.')[0]
 const cards=[
   {id:'world',title:'World Builder',status:'Planned',description:'Build and edit SWG snapshots in your browser and connect to live servers.'},
   {id:'3d',title:'3D Studio',status:'Available',description:'Explore TRE archives, edit models, rig characters and export game assets.'},
-  {id:'scene',title:'Scene Builder',status:'Preview',description:'Pick a spot on a planet, place objects and render a miniature 3D scene.'}
+  {id:'scene',title:'Scene Builder',status:'Preview',description:'Load a region from your TREs, place objects and render a miniature 3D scene.'},
+  {id:'add',title:'Add your tool',status:'Contributor guide',description:'Share a kit item, propose a feature or submit a new tool for SWG Studio.'}
 ]
 function Home(){
   return <main>
@@ -21,7 +22,7 @@ function Home(){
     <p className="intro">Open-source, fan-made tools for <strong>Star Wars Galaxies</strong>.</p>
     <div className="divider">Choose your workspace</div>
     <div className="cards">{cards.map(({id,title,status,description})=>
-      <a className={'card '+id} key={id} href={studioUrl(id)}>
+      <a className={'card '+id} key={id} href={id==='add'?repo+'/tree/live/tools/addons':studioUrl(id)}>
         <Art id={id}/>
         <div className="copy">
           <h2>{title}</h2><p>{description}</p>

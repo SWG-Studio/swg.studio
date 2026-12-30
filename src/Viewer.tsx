@@ -41,7 +41,7 @@ function NativeScene(){
           {modes.map((name,i)=><option key={name} value={i}>{name}</option>)}
         </select></label>
         <button disabled={status!=='ready'} onClick={()=>send('viewer-home')}>Reset view</button>
-        <small>Scene archives download on selection. Use the sandbox for local models and PNG export.</small>
+        <small>Scene archives download on selection. Open the editable sandbox to load your own TREs, place objects and export PNGs.</small>
         {(status==='failed'||status==='slow')&&<>
           <span role="alert">{status==='failed'?'Scene unavailable. Check the viewer for details.':'Still waiting for the viewer.'}</span>
           <button onClick={()=>{setStatus('loading');setInitialMode(mode);retry(n=>n+1)}}>Retry scene</button>

@@ -1,0 +1,218 @@
+import * as T from 'three/webgpu'
+
+// Use the same versioned Reader, worker and world decoder as the CUEmu tour.
+// Archive File handles stay in this tab and its worker.
+const moduleAt=(path:string)=>import(/* @vite-ignore */ '/assetviewer/scene/'+path+'.js?v=fadff390b74f')
+type Tile={width:number,height:number,rgba:Uint8Array}
+type Owned<T>=T & {free():void}
+type Row={name:string,pose:Float32Array}
+type Part={vertices:Float32Array,indices:Uint32Array|Uint16Array,shader:string,texture?:number}
+type World={
+  images:Tile[],ground:number,heights:Float32Array,origin:number[],
+  models:{poses:Float32Array,parts:Part[],sex?:number}[]
+}
+type Reader={
+  close():void
+  mount(files:File[],recipe:File|null):Promise<{error?:string}>
+  lookup(name:string,options:{limit:number}):Promise<{error?:string,results:{data:Uint8Array}[]}>
+  world(scene:unknown,signal:AbortSignal,report:(text:string)=>void):Promise<{error?:string,world?:World}>
+}
+type Decoder={
+  planet_map(data:Uint8Array):Owned<Tile>
+  heights(data:Uint8Array,x:number,z:number,radius:number,cells:number):Float32Array
+  placements(data:Uint8Array,x:number,z:number,radius:number):Owned<Row>[]
+  children(data:Uint8Array,lod:number):Owned<Row>[]
+  mesh(data:Uint8Array):Owned<Part>[]
+  object_links(data:Uint8Array):string[]
+  sand(data:Uint8Array):string
+  diffuse(data:Uint8Array):string
+  texture(data:Uint8Array):Owned<Tile>
+}
+const limit=16*1024*1024
+export async function connect(files:File[]){
+  const [{Reader},decoder,{prepareMount},{compose}]=await Promise.all(
+    ['reader','pkg/world_reader','mounts','world'].map(moduleAt))
+  await decoder.default()
+  const reader:Reader=new Reader()
+  try{
+    const recipe=files.find(f=>/\.(cfg|json)$/i.test(f.name))
+    const archives=files.filter(f=>/\.(tre|toc)$/i.test(f.name))
+    const {files:volumes,rows,policy}=await prepareMount(archives,recipe,{game:true})
+    // Reproduce CUEmu's exact patch order without requiring Tatooine for a single-planet kit.
+    const profile=recipe??(rows.length?new File([JSON.stringify({
+      mounts:rows.map((r:{priority:number,id:number})=>[r.priority,volumes[r.id].name])
+    })],'mounts.json'):null)
+    const result=await reader.mount(volumes,profile)
+    if(result.error)throw Error(result.error)
+    return new SceneArchive(reader,decoder,compose,policy)
+  }catch(e){reader.close();throw e}
+}
+
+function copyTile(tile:Owned<Tile>){
+  try{return {width:tile.width,height:tile.height,rgba:tile.rgba}}
+  finally{tile.free()}
+}
+function unpack<T,U>(items:Owned<T>[],fn:(item:T)=>U){
+  try{return items.map(fn)}finally{for(const item of items)item.free()}
+}
+function texture(tile:Tile){
+  const map=new T.DataTexture(tile.rgba,tile.width,tile.height)
+  map.colorSpace=T.SRGBColorSpace
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.generateMipmaps=true
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.needsUpdate=true
+  return map
+}
+function geometry({vertices,indices}:Part){
+  const geo=new T.BufferGeometry(), data=new T.InterleavedBuffer(vertices,8)
+  geo.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0))
+  geo.setAttribute('normal',new T.InterleavedBufferAttribute(data,3,3))
+  geo.setAttribute('uv',new T.InterleavedBufferAttribute(data,2,6))
+  geo.setIndex(new T.BufferAttribute(indices,1))
+  return geo
+}
+export const radius=64
+export class SceneArchive{
+  constructor(readonly reader:Reader,private wasm:Decoder,
+    private compose:(a:ArrayLike<number>,b:ArrayLike<number>)=>number[],readonly policy:string){}
+  async read(path:string){
+    const reply=await this.reader.lookup(path,{limit})
+    if(reply.error||!reply.results?.[0])throw Error(path+' · '+(reply.error||'Missing archive entry'))
+    return reply.results[0].data
+  }
+  async map(planet:string){
+    return copyTile(this.wasm.planet_map(await this.read('texture/ui_map_'+planet+'.dds')))
+  }
+  async load(planet:string,east:number,north:number,signal:AbortSignal,report:(s:string)=>void){
+    const terrain='terrain/'+planet+'.trn'
+    const x=-east,z=north
+    const scene={position:[east,0,north],terrain,offlinePlanet:planet,
+      template:'object/creature/player/shared_human_male.iff',viewer:{radius:420}}
+    const {world,error}=await this.reader.world(scene,signal,report)
+    signal.throwIfAborted()
+    if(world&&Math.abs(x-world.origin[0])<=192&&Math.abs(z-world.origin[1])<=192)
+      return buildRegion(world,x,z,'CUEmu scene')
+    // The tour requires a populated district and specific pre-CU files. Use its
+    // lower-level decoder for wilderness, partial kits and other game builds.
+    report('Reading local terrain and snapshot…')
+    const wasm=this.wasm,trn=await this.read(terrain)
+    const snapshot=await this.read('snapshot/'+planet+'.ws')
+    const origin=[x,z].map(n=>Math.max(-8128,Math.min(8128,n)))
+    const heights=wasm.heights(trn,origin[0],origin[1],radius,128)
+    const row=({name,pose}:Row)=>({name,pose})
+    const entries=unpack(wasm.placements(snapshot,origin[0],origin[1],96),row)
+    const images:Tile[]=[], models:World['models']=[]
+    const maps=new Map<string,number>(), meshes=new Map<string,Part[]>()
+    let bytes=0,skipped=0,visits=0
+    const material=async(shader:string)=>{
+      if(maps.has(shader))return maps.get(shader)!
+      let id=0
+      try{
+        const file=shader.endsWith('.dds')?shader:wasm.diffuse(await this.read(shader))
+        const tile=copyTile(wasm.texture(await this.read(file)))
+        bytes+=tile.rgba.byteLength
+        if(bytes<192*1024*1024)id=images.push(tile)
+      }catch{/* Some shaders have no diffuse texture. */}
+      maps.set(shader,id)
+      return id
+    }
+    const ground=await material(wasm.sand(trn))
+    const collect=async(name:string,pose:Float32Array,depth=0):Promise<void>=>{
+      signal.throwIfAborted()
+      if(depth>10||++visits>4096||bytes>=192*1024*1024)throw Error('Region detail limit')
+      if(!name.startsWith('appearance/'))name='appearance/'+name
+      if(!name.endsWith('.msh')){
+        for(const child of unpack(wasm.children(await this.read(name),0),row))
+          await collect(child.name,new Float32Array(this.compose(pose,child.pose)),depth+1)
+        return
+      }
+      let parts=meshes.get(name)
+      if(!parts){
+        parts=unpack(wasm.mesh(await this.read(name)),({vertices,indices,shader})=>({vertices,indices,shader}))
+        for(const part of parts){
+          bytes+=part.vertices.byteLength+part.indices.byteLength
+          part.texture=await material(part.shader)
+        }
+        meshes.set(name,parts)
+      }
+      models.push({poses:pose,parts})
+    }
+    for(const [i,entry] of entries.entries()){
+      signal.throwIfAborted()
+      if(i%10===0)report('Reading snapshot objects '+i+' / '+entries.length)
+      try{
+        let key=entry.name,portal='-',visual='-'
+        for(let depth=0;key&&depth<12;depth++){
+          const [base,p,v]=wasm.object_links(await this.read(key))
+          if(portal==='-')portal=p
+          if(visual==='-')visual=v
+          if(portal!=='-'&&(portal||visual!=='-'))break
+          key=base
+        }
+        await collect(portal&&portal!=='-'?portal:visual,entry.pose)
+      }catch{skipped++}
+    }
+    signal.throwIfAborted()
+    return buildRegion({images,models,heights,origin,ground},origin[0],origin[1],
+      'CUEmu static snapshot · '+skipped+' skipped',error)
+  }
+}
+
+function buildRegion(world:World,x:number,z:number,source:string,detail?:string){
+  const group=new T.Group(), cells=Math.sqrt(world.heights.length)-1
+  const step=cells===256?2:1
+  const grid=new T.PlaneGeometry(radius*2,radius*2,128,128).rotateX(-Math.PI/2)
+  const pos=grid.attributes.position
+  const at=(a:number,b:number)=>{
+    const u=(a+x-world.origin[0])/step+cells/2
+    const v=(b+z-world.origin[1])/step+cells/2
+    const i=Math.min(Math.floor(u),cells-1),j=Math.min(Math.floor(v),cells-1)
+    const line=(row:number)=>{
+      const n=row*(cells+1)+i
+      return T.MathUtils.lerp(world.heights[n],world.heights[n+1],u-i)
+    }
+    return T.MathUtils.lerp(line(j),line(j+1),v-j)
+  }
+  const y=at(0,0)
+  for(let i=0;i<pos.count;i++)pos.setY(i,at(pos.getX(i),pos.getZ(i))-y)
+  grid.computeVertexNormals()
+  const maps=new Map<number,T.DataTexture>()
+  function surface(id=0){
+    if(!maps.has(id)&&world.images[id-1])maps.set(id,texture(world.images[id-1]))
+    return maps.get(id)??null
+  }
+  const groundMap=surface(world.ground)?.clone()??null
+  groundMap?.repeat.set(20,20)
+  const ground=new T.Mesh(grid,new T.MeshStandardMaterial({map:groundMap,color:groundMap?'white':'#b69e7b'}))
+  group.add(ground)
+  const shapes=new Map<Part,T.BufferGeometry>()
+  let count=0
+  for(const {parts,poses,sex} of world.models){
+    if(sex)continue
+    for(let i=0;i<poses.length;i+=12){
+      const a=poses[i+3]-x,b=poses[i+11]-z
+      if(Math.max(Math.abs(a),Math.abs(b))>radius)continue
+      const instance=new T.Group()
+      instance.matrix.fromArray([...poses.slice(i,i+12),0,0,0,1]).transpose()
+      instance.matrix.setPosition(a,poses[i+7]-y,b)
+      instance.matrixAutoUpdate=false
+      for(const part of parts){
+        if(!shapes.has(part))shapes.set(part,geometry(part))
+        instance.add(new T.Mesh(shapes.get(part),new T.MeshStandardMaterial({
+          map:surface(part.texture),side:T.DoubleSide,alphaTest:.4
+        })))
+      }
+      group.add(instance)
+      count++
+    }
+  }
+  return {group,ground,source,detail,count,east:-x,north:z,dispose(){
+    for(const map of maps.values())map.dispose()
+    groundMap?.dispose()
+    grid.dispose()
+    for(const geo of shapes.values())geo.dispose()
+    group.traverse(m=>{if(m instanceof T.Mesh)m.material.dispose()})
+  }}
+}
+export type Region=Awaited<ReturnType<SceneArchive['load']>>

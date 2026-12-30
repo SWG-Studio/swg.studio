@@ -11,13 +11,16 @@ Open the root domain for the launcher. One Docker image serves every workspace. 
 - **3D Studio** opens the editor and local TRE library described below.
 - **World Builder** outlines the planned snapshot editor and live server support.
 - **Scene Builder** opens the [CUEmu asset viewer](https://cuemu.galaxiesreborn.com/assetviewer) scene loader at Theed starport on Naboo or Mos Eisley on Tatooine. Switch between Standard, Standard + PBR and HD + PBR, adjust the time of day and orbit the subject. The viewer requires WebGPU.
-- **Editable sandbox** within Scene Builder uses procedural regions on ten planets. Click the map, choose a prop or import self-contained GLBs, then click the ground to place objects. Export a PNG before leaving. Placements are temporary and separate from the two game scenes.
+- **Editable sandbox** uses the CUEmu archive reader and world decoder. Select a complete pre-CU TRE set, or select matching TREs with a JSON or CFG archive profile and any required TOCs. Choose a planet, click the map, then choose **Load region**. Use arrow keys to adjust the target. Click the loaded terrain or a structure to place a prop or imported GLB. Shift-click a snapshot mesh to select it for copying. The editable view uses Three.js with a single ground texture and static snapshot meshes. It omits animated actors, water and foliage. Export a PNG before changing regions. Placements are temporary.
+- **[Add your tool](tools/addons)** explains kit and feature PRs, the standalone Docker contract and agent instructions.
+
+Star Wars Galaxies Studio project files use `.swgs`. The 3D editor also accepts `.swgstudio` and `.etek` files containing compatible Studio project JSON.
 
 ## Create your first NPC
 
 1. Choose **TRE library → Choose game folder**. Pick the folder directly containing your client’s `.tre` files. Studio reads the archive index locally. Use **Choose TRE archives** for a manual selection. For a new design, choose **Design a character**.
 2. In **Whole models**, search by name or path. Pick an NPC with **Outfit** to include installed clothing, or a base SAT and **Build outfit** to combine pieces. Choose **Open in editor**. Check **Source files** for meshes, skeletons, shape controls, textures and preview limits.
-3. Choose **Edit NPC**. In **Rigging**, expand a surface and open **Native palette** when available. Change a color, edit a pose or modify a shape. Save the project as `.swgstudio` to keep editing later. Reconnect matching archives after reloading to access the original files.
+3. Choose **Edit NPC**. In **Rigging**, expand a surface and open **Native palette** when available. Change a color, edit a pose or modify a shape. Save the project as `.swgs` to keep editing later. Reconnect matching archives after reloading to access the original files.
 4. Choose **Pack NPC**. Give the character a unique file name. Select a delivery format and, for SWG, an appearance option below.
 5. With **Client install kit** or **New TRE**, keep the results panel open and choose **Test offline in SWGWeb**. [Walk around the NPC](docs/swgweb.md) with a local game folder. Review the kit’s validation report before following the [install and removal guide](docs/npc-install.md).
 

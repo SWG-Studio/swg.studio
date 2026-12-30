@@ -71,7 +71,7 @@ export function LibraryDialog({s, initial, close, open, create, inspect}: {
   const changeLibrary = () => !hasPendingPatch(library) || window.confirm('Changing archives will discard your pending file patch. Continue?')
   async function link(files:File[], replace=false) {
     if (busy) return
-    if (files.length===1 && /\.(glb|zip|swgstudio|json)$/i.test(files[0].name)) return open(files[0])
+    if (files.length===1 && /\.(glb|zip|swgs|swgstudio|etek|json)$/i.test(files[0].name)) return open(files[0])
     const next=archives(files)
     if (!next.length) return fail('No TRE archives found. Select the folder that directly contains your game’s .tre files.')
     if (!changeLibrary()) return
@@ -133,7 +133,7 @@ export function LibraryDialog({s, initial, close, open, create, inspect}: {
       e.target.value=''
     }}/>
     <input ref={input} type="file" multiple accept=".tre" hidden aria-label="SWG archives" onChange={e => { void link([...e.target.files ?? []]); e.target.value = '' }}/>
-    <input ref={project} type="file" accept=".swgstudio,.json,.glb,.zip" hidden aria-label="Open a project or model" onChange={e => { const file = e.target.files?.[0]; if (file) open(file); e.target.value = '' }}/>
+    <input ref={project} type="file" accept=".swgs,.swgstudio,.etek,.json,.glb,.zip" hidden aria-label="Open a project or model" onChange={e => { const file = e.target.files?.[0]; if (file) open(file); e.target.value = '' }}/>
     {library && patch!==undefined ? <PatchEditor animate={path=>{close();s.animationMode(path)}} library={library} initial={patch||undefined} close={()=>browse(undefined)}/> :
     library && wardrobe ? <Wardrobe library={library} base={wardrobe} key={wardrobe.path} busy={!!busy} error={error} close={()=>{dress(undefined);fail('')}}
       open={extra=>void add({...wardrobe,extra,name:wardrobe.name+' outfit'})}/> :

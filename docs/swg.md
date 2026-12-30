@@ -4,7 +4,7 @@ For a native client, start with [Pack NPC](npc-install.md). For original assets,
 
 ## Import a Studio or Blender package
 
-Choose **File → Import SWG package…** and select a Studio-generated ZIP. The importer appends an editable rig to the scene. Undo removes it. Save an `.swgstudio` project to keep further edits.
+Choose **File → Import SWG package…** and select a Studio-generated ZIP. The importer appends an editable rig to the scene. Undo removes it. Save an `.swgs` project to keep further edits.
 
 For a Blender handoff, put one SKMG 0004 `.mgn` and one SLOD 0000 / SKTM 0002 `.skt` in a ZIP. Studio can read them without a manifest. The MGN skeleton reference must match the SKT filename. Use up to 128 shader groups, one two-dimensional UV set per group, indexed triangles and one to four normalized joint weights per position. Vertex groups map to bones by name, so their order may differ. Studio expands face corners to preserve UV seams and hard normals. Re-export can therefore increase the vertex count. Additional detail levels and occlusion primitives are unsupported.
 
@@ -28,7 +28,7 @@ For a new rig, key position or rotation on the top-level model and enable **Use 
 
 ## Edit animation messages
 
-In **Rigging → SWG events**, move the playhead to the trigger frame, enter a message name and choose **Add**. Click a listed message to seek to its frame. Remove and add it again to retime it. Undo restores removed events. Save an `.swgstudio` project to retain edits.
+In **Rigging → SWG events**, move the playhead to the trigger frame, enter a message name and choose **Add**. Click a listed message to seek to its frame. Remove and add it again to retime it. Undo restores removed events. Save an `.swgs` project to retain edits.
 
 Studio imports MSGS records from KFAT and CKAT, converts their times to project frames and writes them into the exported KFAT. Two different messages may share a frame. A duplicate name at the same frame is invalid. Use up to 4,096 triggers across 1,024 names. Avoid three consecutive frames with the same name because the client can discard repeated triggers. Events are metadata. Studio does not execute game actions or play sounds.
 

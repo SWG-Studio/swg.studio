@@ -5,7 +5,7 @@ Deploy the web editor from [the Git repository](https://github.com/SWG-Studio/sw
 ## Configure the application
 
 1. In the target Coolify project and environment, select **+ New**, connect the repository and select the branch to deploy. Choose **Dockerfile** as the build pack. Coolify uses the checkout as the build context. [Dockerfile deployment guide](https://coolify.io/docs/applications/builds/dockerfile)
-2. Apply the settings below. Attach all four domains to this one application. Preserve the Host header. For another deployment, replace swg.studio with your own base domain throughout.
+2. Apply the settings below. Use **Add domain** once per hostname to attach all four domains to this application. Preserve the Host header. For another deployment, replace swg.studio with your own base domain throughout.
 
 | Setting | Value |
 | --- | --- |
@@ -13,10 +13,10 @@ Deploy the web editor from [the Git repository](https://github.com/SWG-Studio/sw
 | Base Directory | `/` |
 | Dockerfile Location | `/Dockerfile` |
 | Ports Exposes | `8080` |
-| Domains | `https://swg.studio,https://world.swg.studio,https://3d.swg.studio,https://scene.swg.studio` |
+| Domains | `https://swg.studio`, `https://world.swg.studio`, `https://3d.swg.studio`, `https://scene.swg.studio` |
 | Host port mappings, volumes, build arguments and environment variables | Leave empty |
 
-3. Point all four hostnames at your Coolify proxy and make ports 80 and 443 reachable for a public TLS certificate. Enable HTTP to HTTPS redirection. The proxy terminates HTTPS and forwards HTTP to container port 8080. Keep port 8080 internal. [Coolify domains and HTTPS](https://coolify.io/docs/core/networking/domains)
+3. If the root already points to Coolify, add CNAME records for `3d`, `world` and `scene` targeting `swg.studio`. Point all four hostnames at your Coolify proxy and make ports 80 and 443 reachable for a public TLS certificate. Enable HTTP to HTTPS redirection. The proxy terminates HTTPS and forwards HTTP to container port 8080. Keep port 8080 internal. [Coolify domains and HTTPS](https://coolify.io/docs/core/networking/domains)
 4. Leave the dashboard health check disabled to retain the image’s built-in check. If the dashboard manages checks, configure an HTTP GET to `http://127.0.0.1:8080/healthz` inside the container and expect status 200. A dashboard check replaces the image setting. [Coolify health checks](https://coolify.io/docs/applications/configuration/health-checks)
 5. Select **Deploy**, wait for a healthy status, then visit `https://swg.studio/healthz` and confirm it returns `ok`. Open 3D Studio from the landing page in a browser tab. Choose your local archives and open an appearance. Check **Pack NPC** and build a test kit. The editor prevents iframe embedding.
 
@@ -24,7 +24,7 @@ Deploy the web editor from [the Git repository](https://github.com/SWG-Studio/sw
 
 **Offline play requires the staged Webclient.** The Git branch excludes the compiled client and all game files. For a full deployment, [stage SWGWeb](swgweb.md#host-setup) on the trusted build host before building the Dockerfile. Deploy that image using Coolify’s image source. Alternatively mount the staged public/swgweb directory read-only at `/srv/studio/swgweb` in a Git-based deployment. Confirm `/swgweb/swg-studio.json` serves the adapter marker. Never mount the game install or archive folder into the site.
 
-The editor is accessible to anyone who can reach the domain. If access is restricted to a team, configure authentication at the proxy. Each browser keeps its own autosave for that exact origin. Save a separate `.swgstudio` project before changing domains or clearing site data.
+The editor is accessible to anyone who can reach the domain. If access is restricted to a team, configure authentication at the proxy. Each browser keeps its own autosave for that exact origin. Save a separate `.swgs` project before changing domains or clearing site data.
 
 ## Keep artwork private
 

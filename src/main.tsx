@@ -136,7 +136,7 @@ function Editor() {
     catch(err) { console.error(err); notify(err instanceof Error ? err.message : String(err)) }
     finally { lock(false) }
   }
-  function importFile(accept='.tre,.glb,.swgstudio,.json,.zip,.png,.jpg,.jpeg,.webp,.hdr,.exr,.swgstudiomat') {
+  function importFile(accept='.tre,.glb,.swgs,.swgstudio,.etek,.json,.zip,.png,.jpg,.jpeg,.webp,.hdr,.exr,.swgstudiomat') {
     file.current!.accept=accept
     file.current!.click()
   }
@@ -151,7 +151,7 @@ function Editor() {
     if (/\.psd$/i.test(input.name)) return notify('Open a TRE archive, SWG ZIP or GLB model.')
     if (/\.tre$/i.test(input.name)) return showStart([input])
     show('')
-    if(live.active && /\.(swgstudio|json|psd)$/i.test(input.name))ask(()=>()=>load(input))
+    if(live.active && /\.(swgs|swgstudio|etek|json|psd)$/i.test(input.name))ask(()=>()=>load(input))
     else load(input)
   }
   function load(input:File) {
@@ -191,7 +191,7 @@ function Editor() {
   const panorama=async()=>open((await pickFiles('.hdr,.exr'))[0])
   const newMaterial=()=>toolDialog('New material')
   function save() {
-    download(s.filename+'.swgstudio',new Blob([JSON.stringify(s.data)],{type:'application/json'}))
+    download(s.filename+'.swgs',new Blob([JSON.stringify(s.data)],{type:'application/json'}))
   }
   const exportGLB=()=>run(async()=>{download(s.filename+'.glb',await s.stage.exportGLB())})
   function add(kind:Kind) { void run(()=>s.add(kind)); showPanel('') }
@@ -225,7 +225,7 @@ function Editor() {
       {group:'File',name:'TRE library',words:'home archive welcome game demo import npc appearance client',run:()=>showStart()},
       {group:'File',name:'New scene',words:'empty blank',run:newScene},
       {group:'File',name:'Open TRE, SWG ZIP, project or GLB',words:'import load file',shortcut:'Ctrl O',run:()=>importFile()},
-      {group:'File',name:'Save project',words:'download swgstudio',shortcut:'Ctrl S',run:save},
+      {group:'File',name:'Save project',words:'download swgs swgstudio',shortcut:'Ctrl S',run:save},
       {group:'Rigging',name:'Animations',words:'play preview timeline motion clip ans lat tre',run:()=>s.animationMode()},
       {group:'Rigging',name:'Auto-rig a model',words:'skeleton bones skin weights skintokens unirig automatic',run:autoRig},
       {group:'Export',name:'Check model',words:'quality triangles polygon budget simplify decimate lod game ready validate',run:()=>toolDialog('Check model')},
@@ -355,7 +355,7 @@ function Editor() {
           <Option action={()=>toolDialog('Pack static asset')} icon={Package}>SWG prop or weapon · TRE or ZIP</Option>
           <Option action={()=>toolDialog('SWG character')} icon={User}>SWG character · TRE or GLB</Option>
           <Option action={()=>toolDialog('SWG rig package')} icon={Layers}>SWG rig · MGN + SKT</Option>
-          <Option action={save} icon={Download}>Project · .swgstudio</Option>
+          <Option action={save} icon={Download}>Star Wars Galaxies Studio · .swgs</Option>
         </Menu>
         <button className="primary" onClick={pack} title={rigid?'Pack a prop or weapon':'Pack and test NPC'}><Package size={16}/>{rigid?'Pack asset':'Pack NPC'}</button>
       </div>

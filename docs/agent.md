@@ -4,7 +4,7 @@ An agent such as Claude Code, Codex or Cursor can look at the scene you have ope
 
 ## Connect
 
-For HD texture work, have your agent read the [HD re-render pipeline guide](https://github.com/Galaxies-Reborn/hd-rerender#readme). Use copies of your local assets and write output to a separate folder. The renderer runs separately from the editor.
+For HD texture work, have your agent read the [HD re-render pipeline guide](https://github.com/SWG-Studio/hd-rerender#readme). Use copies of your local assets and write output to a separate folder. The renderer runs separately from the editor.
 
 1. Choose **Connect Agent** under **Help**.
 2. Choose **Copy link for your agent** and paste it into your agent's chat.

@@ -55,6 +55,13 @@ function Scene(){
 export function Art({id}:{id:string}){
   return <svg className={'art a'+id} viewBox="0 0 400 160" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
     {range(92).map(i=><circle key={i} cx={Math.abs(Math.sin(i*72))*400} cy={(i*67)%129} r={i%6?.55:1.1} fill="#ffe4bb" opacity=".7"/>)}
-    {id==='world'?<World/>:id==='3d'?<Cube/>:<Scene/>}
+    {id==='world'?<World/>:id==='3d'?<Cube/>:id==='add'?<>
+      <Grid/>
+      <g fill="none" stroke="currentColor" transform="translate(200 74)">
+        <circle r="62" strokeDasharray="6 6"/>
+        <path d="M0-55 48-28V28L0 55-48 28V-28Z" fill="#143348" strokeWidth="3"/>
+        <path d="M-24 0H24M0-24V24" strokeWidth="10" strokeLinecap="round"/>
+      </g>
+    </>:<Scene/>}
   </svg>
 }

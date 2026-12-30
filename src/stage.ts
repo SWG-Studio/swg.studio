@@ -771,7 +771,7 @@ export class Stage {
   }
 
   async exportGLB(options:GLBExportOptions={}) {
-    if(this.project.assets.some(a=>a.kind==='Avatar'))throw Error('Use .swgstudio for art mesh rigs. GLB cannot preserve their clipping masks and parameter grids.')
+    if(this.project.assets.some(a=>a.kind==='Avatar'))throw Error('Use .swgs for art mesh rigs. GLB cannot preserve their clipping masks and parameter grids.')
     return this.writeGLB(options)
   }
 
