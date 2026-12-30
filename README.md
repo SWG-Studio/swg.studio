@@ -4,6 +4,14 @@
 
 SWG Studio is a Star Wars Galaxies asset editor for the web and desktop. The site is configured for [swg.studio](https://swg.studio). Start with your game folder, a GLB conversion source or a Studio SWG rig ZIP. Game archives and starter characters are excluded from the distribution.
 
+## Workspaces
+
+Open the root domain for the launcher. One Docker image serves every workspace. Point the root domain and its `3d`, `world` and `scene` subdomains at the same container and preserve the Host header. See the [Coolify configuration](docs/coolify.md). For local development use `localhost` and its subdomains on the Vite port.
+
+- **3D Studio** opens the editor and local TRE library described below.
+- **World Builder** outlines the planned snapshot editor and live server support.
+- **Scene Builder** previews procedural regions on ten planets. Click the map to move the region, choose a prop or import self-contained GLBs, and click the ground to place objects. Export a PNG in Standard, Standard + PBR or HD + PBR. Placements are temporary. Native terrain and snapshots are not loaded.
+
 ## Create your first NPC
 
 1. Choose **TRE library → Choose game folder**. Pick the folder directly containing your client’s `.tre` files. Studio reads the archive index locally. Use **Choose TRE archives** for a manual selection. For a new design, choose **Design a character**.
@@ -111,7 +119,7 @@ Compare your design with the [measurements from 13 client appearances](docs/npc-
 Use Node.js 24.2 or newer and a browser with WebGL 2 or WebGPU. Use WebGPU for offline gameplay.
 
 ```sh
-git clone -b swg-studio https://github.com/SWG-Studio/swg.studio.git
+git clone -b live https://github.com/SWG-Studio/swg.studio.git
 cd swg.studio
 npm ci
 npm run dev -- --host 127.0.0.1 --port 5297

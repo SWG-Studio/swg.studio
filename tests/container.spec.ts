@@ -1,5 +1,8 @@
 import {expect,test} from '@playwright/test'
 
+// Node's HTTP client does not resolve *.localhost like a browser does.
+test.use({baseURL:'http://127.0.0.1:' + (process.env.SWG_CONTAINER_PORT || '8080')})
+
 test('serve only production assets and reject uploads',async({request},info)=>{
   test.skip(!info.project.metadata.container,'Requires the production Nginx image')
   const health=await request.get('/healthz')

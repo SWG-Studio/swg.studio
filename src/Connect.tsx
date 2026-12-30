@@ -3,6 +3,7 @@ import { Check, CircleAlert, Copy, Download, ExternalLink, Link, Terminal, type 
 import type { AgentLink } from './agent'
 import { download } from './session'
 import './connect.css'
+import {guide,renderer} from './links'
 
 const words = (tool: string) => (tool[0].toUpperCase() + tool.slice(1)).replaceAll('_', ' ').replace(/\bswg\b/g, 'SWG')
 const examples = ['“Find whole creatures in my linked TREs.”', '“Check the selected SWG rig and list its shaders.”', '“Build a low-detail cargo crate for a Tatooine outpost.”', '“Compare this outfit with my reference.”']
@@ -109,6 +110,7 @@ export function Connect({ agent, close }: { agent: AgentLink, close: () => void 
       {state !== 'connected' && <><h3>Then try asking</h3><ul className="connect-examples">{examples.map(text => <li key={text}>{text}</li>)}</ul></>}
     </details>
 
+    <p className="connect-note"><a href={guide} target="_blank" rel="noreferrer">Agent instructions</a> · <a href={renderer} target="_blank" rel="noreferrer">HD texture renderer</a></p>
     <p className="connect-note">{local ? 'This link works on this computer only, while the studio is open. ' : 'The link works while the studio is open. '}
       Anyone who has it can see and edit your open scene, so share it only with agents you trust.</p>
     <button className="secondary wide" disabled={!link} onClick={() => {

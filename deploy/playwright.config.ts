@@ -14,6 +14,6 @@ export default defineConfig({
   workers: 1,
   metadata: { container: true },
   outputDir: '../proof/coolify-check/results',
-  use: { ...editor.use, baseURL: 'http://127.0.0.1:' + port,
-    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:' + port, localStorage: [{ name: 'swgstudio-welcomed', value: '1' }] }] } },
+  use: { ...editor.use, baseURL: 'http://3d.localhost:' + port,
+    storageState: { cookies: [], origins: [{ origin: 'http://3d.localhost:' + port, localStorage: [{ name: 'swgstudio-welcomed', value: '1' }] }] } },
 })

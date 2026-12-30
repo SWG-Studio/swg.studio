@@ -11,6 +11,7 @@ on:
       - tools/npc/**
       - agent/**
       - src/**
+      - branding/**
       - public/**
       - desktop/policy.ts
       - tests/**

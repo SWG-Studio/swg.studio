@@ -1,0 +1,60 @@
+const range=(n:number)=>Array.from({length:n},(_,i)=>i)
+
+function Grid(){
+  return <g stroke="currentColor" strokeWidth=".65" opacity=".5">
+    {range(31).map(i=><path key={i} d={`M${70+9*i} 100 L${-250+i*30} 170`}/>)}
+    {[100,104,110,119,132,151,177].map(y=><path key={y} d={`M0 ${y}H400`}/>)}
+  </g>
+}
+
+function World(){
+  return <>
+    <circle cx="146" cy="70" r="48" fill="#ff8434"/><circle cx="216" cy="49" r="15" fill="#ffac56"/>
+    <path fill="#965261" d="M0 42l55 23 16 20 55 8 14-8 33-4 6-11 24 1 4 10 45 11 38-17 110-10v95H0Z"/>
+    <path fill="#452e46" d="M0 31l43 10 5 29 40 9 6 13 65 13 81-14 29-19 14-42 48-3 9 26 60-20v127H0Z"/>
+    <path fill="#df7950" d="M240 91l29-19 14-42 48-3-40 8-3 28-3-20-8 33zM25 40l18 1 5 29 40 9-46-5z"/>
+    <path fill="#101528" d="M0 57l48 26 46 14 55 8 81-7 64-20 15-20 23 1 11 12 57-27v116H0Z"/>
+    <Grid/>
+    <g fill="none" stroke="#ffc886"><path d="M216 98V67m-56 42v-9m8 9v-5m-16 5v-6"/><ellipse cx="216" cy="99" rx="16" ry="3"/><circle cx="216" cy="66" r="4" fill="#ff8533"/></g>
+  </>
+}
+
+function Cube(){
+  return <>
+    <Grid/>
+    <ellipse cx="200" cy="129" rx="83" ry="13" fill="none" stroke="#42ffe4" opacity=".5"/>
+    <g stroke="currentColor" fill="#14bfae" fillOpacity=".1">
+      <path strokeDasharray="4 4" d="M146 101l54-29 54 29M200 72V15"/>
+      {['matrix(1 .52 0 1 146 43)','matrix(-1 .52 0 1 254 43)','matrix(1 .52 -1 .52 200 15)'].map(t=>
+        <g key={t} transform={t}><rect width="54" height="56" strokeWidth="1.8"/>
+          {range(5).map(i=><path opacity=".55" strokeWidth=".7" key={i} d={`M${9+i*9} 0v56M0 ${(i+1)*9.33}h54`}/>)}</g>)}
+      {[[146,43],[254,43],[200,15],[200,71],[146,99],[254,99],[200,127]].map(([x,y])=><circle key={x+'-'+y} cx={x} cy={y} r="3.4" fill="#92fff2" fillOpacity="1"/>)}
+    </g>
+  </>
+}
+
+function Scene(){
+  return <>
+    <g stroke="currentColor" strokeDasharray="4 4" fill="none" opacity=".55">
+      <path d="M80 89V26L200-22l120 48v63M80 26l120 50 120-50M200 76v64"/>
+    </g>
+    <path fill="#a95444" d="M80 84v14l120 51 120-51V84Z"/><path fill="#713947" d="M200 149V98l120-14v14Z"/>
+    <path fill="#f7ae61" d="M80 84l120-49 120 49-120 51Z"/>
+    <path fill="#c37147" d="M113 83l41-16 102-1 40 17-78 30-26-4Z"/>
+    {[[150,80,.72],[208,75,1.15],[250,91,.63],[190,105,.55]].map(([x,y,s])=>
+      <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
+        <ellipse cx="12" cy="3" rx="40" ry="7" fill="#864442"/>
+        <path fill="#ffe3a4" d="M-29 0v-15h4a25 22 0 0 1 50 0h4V0Q0 12-29 0"/>
+        <path fill="#d8804b" d="M-5-37Q8-31 7-14l22-1V0Q16 5 4 5V-9l-31-4 50-4Q22-37-5-37"/>
+        <path fill="#44263a" d="M10 4v-11l9-1V2ZM-22-5h6v3h-6Z"/>
+      </g>)}
+    {[[171,69],[247,64],[264,76],[135,91]].map(([x,y],i)=><g key={x} transform={`translate(${x} ${y}) scale(${i%2?.65:1})`} fill="#563043">
+      <path d="M-4 0l2-33h4L4 0zm3-32v-36h2v36zm-4-12v-4H5v4z"/><circle cy="-68" r="2" fill="#ffae6d"/></g>)}
+  </>
+}
+export function Art({id}:{id:string}){
+  return <svg className={'art a'+id} viewBox="0 0 400 160" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+    {range(92).map(i=><circle key={i} cx={Math.abs(Math.sin(i*72))*400} cy={(i*67)%129} r={i%6?.55:1.1} fill="#ffe4bb" opacity=".7"/>)}
+    {id==='world'?<World/>:id==='3d'?<Cube/>:<Scene/>}
+  </svg>
+}

@@ -6,6 +6,7 @@ RUN npm ci --include=dev --ignore-scripts --no-audit --no-fund
 COPY index.html tsconfig.json vite.config.ts ./
 COPY desktop/policy.ts ./desktop/
 COPY agent/ ./agent/
+COPY branding/ ./branding/
 COPY src/ ./src/
 COPY public/ ./public/
 RUN npm run build
