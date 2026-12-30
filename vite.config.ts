@@ -21,9 +21,23 @@ const agentRelay: Plugin = {
   configurePreviewServer: listen,
 }
 
+const sceneProxy: Record<string, import('vite').ProxyOptions> = {
+  '/assetviewer/scene/': {
+    target: 'https://' + (process.env.SCENE_HOST || 'cuemu.galaxiesreborn.com'),
+    changeOrigin: true,
+    configure(proxy) {
+      proxy.on('proxyReq', request => {
+        for (const header of ['cookie','authorization','referer']) request.removeHeader(header)
+      })
+      proxy.on('proxyRes', response => { delete response.headers['set-cookie'] })
+    }
+  }
+}
 export default defineConfig({
   base: './',
+  preview: { proxy: sceneProxy },
   server: {
+    proxy: sceneProxy,
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**', '**/proof/**'] },
     watch: { ignored: ['**/private/**','**/proof/**','**/release/**'] },
   },

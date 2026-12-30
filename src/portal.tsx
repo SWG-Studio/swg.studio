@@ -8,7 +8,7 @@ import logo from '../branding/swg-studio-avatar.png'
 import {Art} from './Art'
 import {repo,renderer,guide,studioUrl} from './links'
 
-const SceneBuilder=lazy(()=>import('./SceneBuilder'))
+const SceneBuilder=lazy(()=>import('./Viewer'))
 const tool=location.hostname.split('.')[0]
 const cards=[
   {id:'world',title:'World Builder',status:'Planned',description:'Build and edit SWG snapshots in your browser and connect to live servers.'},

@@ -15,6 +15,7 @@ export const studioPolicy: Plugin = {
         'http-equiv': 'Content-Security-Policy',
         content: context.server ? connections + ' ws://127.0.0.1:* ws://localhost:*' : [
           "default-src 'none'",
+          "frame-src 'self'",
           "base-uri 'none'",
           "form-action 'none'",
           "script-src 'self' 'wasm-unsafe-eval'",

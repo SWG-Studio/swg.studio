@@ -22,6 +22,9 @@ COPY --chmod=755 deploy/agent.sh /docker-entrypoint.d/50-agent.sh
 COPY --from=build /studio/agent/ /srv/agent/
 COPY --from=build /studio/node_modules/ws/ /srv/agent/node_modules/ws/
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+ARG SCENE_HOST=cuemu.galaxiesreborn.com
+RUN echo "$SCENE_HOST" | grep -Eq '^[a-zA-Z0-9.-]+$' && \
+    sed -i "s/SCENE_UPSTREAM/$SCENE_HOST/g" /etc/nginx/conf.d/default.conf
 COPY --from=build /studio/dist/ /srv/studio/
 USER 101:101
 EXPOSE 8080

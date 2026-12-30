@@ -55,3 +55,8 @@ nav .outline{padding:8px;font-size:12px}
 .preview button{white-space:nowrap;color:var(--mint)}
 button:disabled{opacity:.45}
 @media(max-width:720px){.workbench{grid-template-columns:1fr}.workbench aside canvas{max-width:160px}.preview{padding:8px}.preview select,.preview button{padding:8px}}
+.scene-tabs{display:flex;justify-content:center;gap:8px;margin-top:20px}
+.workbench iframe{width:100%;height:clamp(420px,64vh,800px);border:1px solid var(--line);border-radius:14px;background:#101a2a}
+.workbench button[aria-pressed]{display:grid;gap:7px;text-align:left}
+.builder button[aria-pressed=true]{color:var(--mint);border-color:#39867f;background:#123336}
+.workbench small{line-height:1.5;color:var(--muted)}

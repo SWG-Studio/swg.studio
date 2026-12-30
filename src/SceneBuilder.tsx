@@ -192,7 +192,7 @@ export default function SceneBuilder(){
     }catch{fail('Choose self-contained GLB models with embedded textures.')}
   }
   return <main className="builder">
-    <h1>Scene Builder</h1>
+    <h2>Editable sandbox</h2>
     <p>Preview with procedural terrain. Select a region, then click the ground to place objects. Drag to orbit and scroll to zoom.</p>
     <div className="workbench">
       <aside>

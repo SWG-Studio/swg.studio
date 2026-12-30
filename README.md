@@ -10,7 +10,8 @@ Open the root domain for the launcher. One Docker image serves every workspace. 
 
 - **3D Studio** opens the editor and local TRE library described below.
 - **World Builder** outlines the planned snapshot editor and live server support.
-- **Scene Builder** previews procedural regions on ten planets. Click the map to move the region, choose a prop or import self-contained GLBs, and click the ground to place objects. Export a PNG in Standard, Standard + PBR or HD + PBR. Placements are temporary. Native terrain and snapshots are not loaded.
+- **Scene Builder** opens the [CUEmu asset viewer](https://cuemu.galaxiesreborn.com/assetviewer) scene loader at Theed starport on Naboo or Mos Eisley on Tatooine. Switch between Standard, Standard + PBR and HD + PBR, adjust the time of day and orbit the subject. The viewer requires WebGPU.
+- **Editable sandbox** within Scene Builder uses procedural regions on ten planets. Click the map, choose a prop or import self-contained GLBs, then click the ground to place objects. Export a PNG before leaving. Placements are temporary and separate from the two game scenes.
 
 ## Create your first NPC
 
