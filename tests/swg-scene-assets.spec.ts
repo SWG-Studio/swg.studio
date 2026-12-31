@@ -43,7 +43,8 @@ for(const workspace of ['scene','world','home']){
     expect(info.workspace).toBe(workspace==='scene'?'Game scenes':workspace)
     expect(info.tools).toContain('get_scene')
     for(const name of ['place_asset','select_objects','group_objects','ungroup_objects','snap_to_grid','snap_to_terrain','export_scene'])
-      expect(info.tools.includes(name)).toBe(workspace==='scene')
+      expect(info.tools.includes(name)).toBe(workspace!=='home')
+    expect(info.tools.includes('search_world')).toBe(workspace==='world')
     expect(info.tools).not.toContain('import_model')
   })
 }

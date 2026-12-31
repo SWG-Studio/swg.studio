@@ -1,3 +1,5 @@
+import {snapshot} from './sceneExport'
+import {fileHash,objectLimit,type Placement} from './sceneProject'
 import * as T from 'three/webgpu'
 
 // Use the same versioned Reader, worker and world decoder as the packaged scenes.
@@ -9,7 +11,7 @@ type Row={name:string,pose:Float32Array}
 type Part={vertices:Float32Array,indices:Uint32Array|Uint16Array,shader:string,texture?:number}
 type World={
   images:Tile[],ground:number,heights:Float32Array,origin:number[],
-  models:{poses:Float32Array,parts:Part[],sex?:number}[]
+  models:{poses:Float32Array,parts:Part[],sex?:number,owner?:number}[]
 }
 type Reader={
   close():void
@@ -121,25 +123,28 @@ export class SceneArchive{
   async map(planet:string){
     return copyTile(this.wasm.planet_map(await this.read('texture/ui_map_'+planet+'.dds')))
   }
-  async load(planet:string,east:number,north:number,signal:AbortSignal,report:(s:string)=>void){
+  async load(planet:string,east:number,north:number,signal:AbortSignal,report:(s:string)=>void,override?:{data?:Uint8Array,terrain?:Uint8Array}){
     const terrain='terrain/'+planet+'.trn'
     const x=-east,z=north
     const scene={position:[east,0,north],terrain,offlinePlanet:planet,
       template:'object/creature/player/shared_human_male.iff',viewer:{radius:420}}
-    const {world,error}=await this.reader.world(scene,signal,report)
+    const {world,error}=override?.terrain?{world:undefined,error:undefined}:await this.reader.world(scene,signal,report)
     signal.throwIfAborted()
-    if(world&&Math.abs(x-world.origin[0])<=192&&Math.abs(z-world.origin[1])<=192)
-      return buildRegion(world,x,z,'Game scene')
-    // The tour requires a populated district and specific pre-CU files. Use its
-    // lower-level decoder for wilderness, partial kits and other game builds.
+    const district=world&&Math.abs(x-world.origin[0])<=192&&Math.abs(z-world.origin[1])<=192?world:undefined
     report('Reading local terrain and snapshot…')
-    const wasm=this.wasm,trn=await this.read(terrain)
-    const snapshot=await this.read('snapshot/'+planet+'.ws')
-    const origin=[x,z].map(n=>Math.max(-8128,Math.min(8128,n)))
-    const heights=wasm.heights(trn,origin[0],origin[1],radius,128)
+    const wasm=this.wasm,trn=district?undefined:override?.terrain??await this.read(terrain)
+    const snapshotData=override?.data??await this.read('snapshot/'+planet+'.ws')
+    const snapshotHash=await fileHash(Uint8Array.from(snapshotData).buffer)
+    const origin=district?.origin??[x,z].map(n=>Math.max(-8128,Math.min(8128,n)))
+    const cx=district?x:origin[0],cz=district?z:origin[1]
+    const heights=district?.heights??wasm.heights(trn!,cx,cz,radius,128)
     const row=({name,pose}:Row)=>({name,pose})
-    const entries=unpack(wasm.placements(snapshot,origin[0],origin[1],96),row)
-    const images:Tile[]=[], models:World['models']=[]
+    // Render from the native roots so every component retains its owning network ID.
+    const entries=Array.from(snapshot(snapshotData).roots).filter(([,r])=>
+      Math.max(Math.abs(-r.position.x-cx),Math.abs(r.position.z-cz))<=radius&&
+      /^object\/(?:[\w. -]+\/)+[\w. -]+\.iff$/i.test(r.asset)&&!r.asset.includes('..'))
+    if(entries.length>objectLimit)throw Error('Over 1,000 snapshot objects here. Choose a less dense region.')
+    const images:Tile[]=district?[...district.images]:[], models:World['models']=[]
     const maps=new Map<string,number>(), meshes=new Map<string,Part[]>()
     let bytes=0,skipped=0,visits=0
     const material=async(shader:string)=>{
@@ -154,14 +159,14 @@ export class SceneArchive{
       maps.set(shader,id)
       return id
     }
-    const ground=await material(wasm.sand(trn))
-    const collect=async(name:string,pose:Float32Array,depth=0):Promise<void>=>{
+    const ground=district?(district.ground??0):await material(wasm.sand(trn!))
+    const collect=async(owner:number,name:string,pose:Float32Array,depth=0):Promise<void>=>{
       signal.throwIfAborted()
       if(depth>10||++visits>4096||bytes>=192*1024*1024)throw Error('Region detail limit')
       if(!name.startsWith('appearance/'))name='appearance/'+name
       if(!name.endsWith('.msh')){
         for(const child of unpack(wasm.children(await this.read(name),0),row))
-          await collect(child.name,new Float32Array(this.compose(pose,child.pose)),depth+1)
+          await collect(owner,child.name,new Float32Array(this.compose(pose,child.pose)),depth+1)
         return
       }
       let parts=meshes.get(name)
@@ -173,13 +178,13 @@ export class SceneArchive{
         }
         meshes.set(name,parts)
       }
-      models.push({poses:pose,parts})
+      models.push({poses:pose,parts,owner})
     }
-    for(const [i,entry] of entries.entries()){
+    for(const [i,[owner,entry]] of entries.entries()){
       signal.throwIfAborted()
       if(i%10===0)report('Reading snapshot objects '+i+' / '+entries.length)
       try{
-        let key=entry.name,portal='-',visual='-'
+        let key=entry.asset,portal='-',visual='-'
         for(let depth=0;key&&depth<12;depth++){
           const [base,p,v]=wasm.object_links(await this.read(key))
           if(portal==='-')portal=p
@@ -187,12 +192,22 @@ export class SceneArchive{
           if(portal!=='-'&&(portal||visual!=='-'))break
           key=base
         }
-        await collect(portal&&portal!=='-'?portal:visual,entry.pose)
+        await collect(owner,portal&&portal!=='-'?portal:visual,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0]))
       }catch{skipped++}
     }
     signal.throwIfAborted()
-    return buildRegion({images,models,heights,origin,ground},origin[0],origin[1],
-      'Static snapshot · '+skipped+' skipped',error)
+    const region=buildRegion({images,models,heights,origin,ground},cx,cz,
+      (district?'Game scene':'Static snapshot')+' · '+skipped+' skipped',error)
+    const originals:Placement[]=[]
+    for(const [snapshotId,{asset,position,q}] of entries){
+      const model=region.components.get(snapshotId)??new T.Group()
+      const r=new T.Euler().setFromQuaternion(q),deg=180/Math.PI
+      originals.push({id:'ws-'+snapshotId,snapshotId,model,asset,
+        name:(model.children.length?'':'[No mesh] ')+asset.split('/').pop()!.replace(/^shared_/,'').replace(/\.iff$/i,'').replaceAll('_',' ').slice(0,240),
+        position:[position.x+cx,position.y-region.height,position.z-cz],
+        rotation:[r.x*deg,r.y*deg,r.z*deg],scale:[1,1,1]})
+    }
+    return {...region,snapshotData,snapshotHash,originals,count:originals.length}
   }
 }
 
@@ -224,15 +239,14 @@ function buildRegion(world:World,x:number,z:number,source:string,detail?:string)
   const ground=new T.Mesh(grid,new T.MeshStandardMaterial({map:groundMap,color:groundMap?'white':'#b69e7b'}))
   group.add(ground)
   const shapes=new Map<Part,T.BufferGeometry>()
-  let count=0
-  for(const {parts,poses,sex} of world.models){
-    if(sex)continue
+  const components=new Map<number,T.Group>()
+  for(const {parts,poses,owner} of world.models){
+    if(owner===undefined||!parts.length)continue
+    const component=components.get(owner)??new T.Group()
+    components.set(owner,component)
     for(let i=0;i<poses.length;i+=12){
-      const a=poses[i+3]-x,b=poses[i+11]-z
-      if(Math.max(Math.abs(a),Math.abs(b))>radius)continue
       const instance=new T.Group()
       instance.matrix.fromArray([...poses.slice(i,i+12),0,0,0,1]).transpose()
-      instance.matrix.setPosition(a,poses[i+7]-y,b)
       instance.matrixAutoUpdate=false
       for(const part of parts){
         if(!shapes.has(part))shapes.set(part,geometry(part))
@@ -240,16 +254,15 @@ function buildRegion(world:World,x:number,z:number,source:string,detail?:string)
           map:surface(part.texture),side:T.DoubleSide,alphaTest:.4
         })))
       }
-      group.add(instance)
-      count++
+      component.add(instance)
     }
   }
-  return {group,ground,height:y,source,detail,count,east:-x,north:z,dispose(){
+  return {group,ground,height:y,source,detail,components,east:-x,north:z,dispose(){
     for(const map of maps.values())map.dispose()
     groundMap?.dispose()
     grid.dispose()
     for(const geo of shapes.values())geo.dispose()
-    group.traverse(m=>{if(m instanceof T.Mesh)m.material.dispose()})
+    for(const component of [group,...components.values()])component.traverse(m=>{if(m instanceof T.Mesh)m.material.dispose()})
   }}
 }
 export type Region=Awaited<ReturnType<SceneArchive['load']>>

@@ -5,23 +5,23 @@ export type Tool='place'|'translate'|'rotate'|'scale'
 const tools:Record<Tool,string>={place:'Place',translate:'Move',rotate:'Rotate',scale:'Scale'}
 const labels={position:'Move · m',rotation:'Rotate · °',scale:'Scale · ×'}
 
-export function SceneInspector({objects,active,select,ids,all,group,snap,spacing,download,tool,changeTool,update,duplicate,remove,undo,canUndo,disabled}:{
+export function SceneInspector({objects,active,select,canExport,fixedScale,ids,all,group,snap,spacing,download,tool,changeTool,update,duplicate,remove,undo,canUndo,disabled}:{
   objects:Placement[],active?:Placement,select:(id:string|null,toggle?:boolean)=>void,tool:Tool,changeTool:(tool:Tool)=>void,
-  ids:string[],all:()=>void,group:(join:boolean)=>void,snap:(terrain:boolean,size?:number)=>void,
+  canExport:boolean,fixedScale:boolean,ids:string[],all:()=>void,group:(join:boolean)=>void,snap:(terrain:boolean,size?:number)=>void,
   spacing:number,download:(format:string)=>void
   update:(value:Transform)=>void,duplicate:()=>void,remove:()=>void,undo:()=>void,canUndo:boolean,disabled:boolean
 }){
   const grid=useRef<HTMLInputElement>(null)
   return <fieldset className="scene-inspector" disabled={disabled}>
     <div className="scene-tools">
-      {(Object.keys(tools) as Tool[]).map(key=><button key={key} aria-pressed={key===tool}
+      {(Object.keys(tools) as Tool[]).map(key=><button key={key} disabled={fixedScale&&key==="scale"} aria-pressed={key===tool}
         onClick={()=>changeTool(key)}>{tools[key]}</button>)}
       <button disabled={!canUndo} onClick={undo}>Undo</button>
     </div>
     <div className="scene-list">
       <select aria-label="Placed objects" value={active?.id||''} onChange={e=>select(e.target.value||null)}>
-        <option value="">Select a placed object</option>
-        {objects.map((o,i)=><option key={o.id} value={o.id}>{i+1} · {o.name}</option>)}
+        <option value="">Select a scene object</option>
+        {objects.map((o,i)=><option key={o.id} value={o.id}>{o.snapshotId===undefined?i+1:(o.id==='ws-'+o.snapshotId?'Snapshot #':'Copy of #')+o.snapshotId} · {o.name}</option>)}
       </select>
       <button disabled={!active} onClick={duplicate}>Duplicate</button>
       <button disabled={!active} onClick={remove}>Delete</button>
@@ -36,7 +36,7 @@ export function SceneInspector({objects,active,select,ids,all,group,snap,spacing
       <summary>{ids.length} selected · Ctrl / Cmd + click or choose here</summary>
       <section className="scene-checks">{objects.map((o,i)=><label key={o.id}>
         <input type="checkbox" checked={ids.includes(o.id)} onChange={()=>select(o.id,true)}/>
-        {i+1} · {o.name}{o.group?' · Group '+(1+objects.findIndex(r=>r.group===o.group)):''}
+        {o.snapshotId===undefined?i+1:(o.id==='ws-'+o.snapshotId?'Snapshot #':'Copy of #')+o.snapshotId} · {o.name}{o.group?' · Group '+(1+objects.findIndex(r=>r.group===o.group)):''}
       </label>)}</section>
     </details>
     <div className="scene-tools">
@@ -49,7 +49,7 @@ export function SceneInspector({objects,active,select,ids,all,group,snap,spacing
         <div>{active[key].map((value,i)=>{
           const axis=(key==='position'?['East','Up','North']:['X','Y','Z'])[i]
           return <label key={active.id+'-'+i+'-'+value}>{axis}
-            <input type="number" step="any" defaultValue={+value.toFixed(5)}
+            <input type="number" disabled={fixedScale&&key==="scale"} step="any" defaultValue={+value.toFixed(5)}
               aria-label={key+' '+axis} onKeyDown={e=>{
                 if(e.key==='Enter')e.currentTarget.blur()
                 if(e.key==='Escape'){e.currentTarget.value=String(value);e.currentTarget.blur()}
@@ -68,8 +68,8 @@ export function SceneInspector({objects,active,select,ids,all,group,snap,spacing
       </section>)}
     </section>}
     <div className="scene-tools">
-      <button disabled={!objects.length} onClick={()=>download('snapshot')}>Export snapshot .ws</button>
-      <button disabled={!objects.length} onClick={()=>download('tre')}>Export TRE patch</button>
+      <button disabled={!canExport} onClick={()=>download('snapshot')}>Export snapshot .ws</button>
+      <button disabled={!canExport} onClick={()=>download('tre')}>Export TRE patch</button>
     </div>
     <small>Snapshot requires unscaled shared templates. Use TRE for custom static props. Both include the planet snapshot.</small>
   </fieldset>

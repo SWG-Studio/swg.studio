@@ -13,16 +13,22 @@ The agent opens the link and reads a workspace-specific guide. The dialog shows 
 
 ### Workspace capabilities
 
-The launcher and planned World Builder provide read-only workspace information. 3D Studio supports the full asset editor workflow below. The Scene Builder link follows the currently open tab. Call `get_scene` before making changes.
+The launcher provides read-only workspace information. World Builder follows the active map or 3D region. 3D Studio supports the full asset editor workflow below. The Scene Builder link follows the currently open tab. Call `get_scene` before making changes.
 
 - **Game scenes** supports `view_location` with `theed` or `eisley`. Both tabs accept `render_mode` with 0 for Standard, 1 for Standard + PBR or 2 for HD + PBR.
 - **Editable sandbox** requires the user to select archives locally. Check `catalogStatus` before searching. Use `load_region` with a planet and absolute east and north coordinates. Poll `get_scene` until loading finishes. The agent cannot change regions while placements exist.
 - Search with `search_assets` by category, item name or path. Page through results with `offset` in steps of 40. Use the exact ID of a placeable result with `place_asset`. Its east and north coordinates are offsets from the region center in meters, each between −64 and 64. A result marked “tint” applies a preview color. Reference files cannot be placed.
 - Check the result with `get_preview`. Use `undo` to reverse the most recent placement, transform, duplication or deletion, including one made by the user. Leave the private invite out of screenshots, logs and project files.
 
+### World Builder
+
+Start with `get_scene`. In the planet map workspace (`world`), positions are **absolute** east, elevation and north. Use `search_world` with an optional template substring or network ID as `query` and paginate by `offset` (60 per page). Inspect a root with `select_object` and its nested cells with `inspect_hierarchy` (100 per page). Supply the returned string `id` or use the current selection.
+
+Use `move_object`, `rotate_object`, `duplicate_object`, `delete_object` and `set_radius` on map roots. Add a shared template with `place_template` using `path` and `position`. The map supports `undo`, `redo` and `export_scene` with `snapshot` or `tre`. The user opens a 3D region and applies its changes to the map. Recheck `get_scene` after a view change. Regional tools use **relative** coordinates.
+
 ### Scene Builder editing
 
-Use `get_scene` to inspect the current selection and placements. Each placement has its own stable ID. Asset IDs are for `place_asset`. Edit commands use placement IDs. Omit the ID on edit commands to target the current selection.
+Use `get_scene` to inspect the current selection and placements. Each placement has its own stable ID. Native roots have `id` equal to `ws-<network ID>`. A duplicate has its own placement ID and retains the source `snapshotId`. Use the placement ID for selection and edits. Native roots and copies support move, rotation, duplicate, deletion, grouping and snapping with fixed scale. Deletion includes the nested subtree. Check `region.removedSnapshotIds` before export. Use `save_scene` for an editable project. Both native export formats apply the changes to the complete planet. Asset IDs are for `place_asset`. Edit commands use placement IDs. Omit the ID on edit commands to target the current selection.
 
 | Tool | Arguments and result |
 | --- | --- |

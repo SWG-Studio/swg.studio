@@ -52,15 +52,17 @@ function prop(id:number){
   return group
 }
 
-export default function SceneBuilder(){
-  const [planet,choose]=useState('Tatooine'),[point,locate]=useState([3470,-4884])
+export type WorldRegion={planet:string,east:number,north:number,data?:Uint8Array,terrain?:Uint8Array,files:File[],
+  back:(data?:Uint8Array)=>void}
+export default function SceneBuilder({world}:{world?:WorldRegion}){
+  const [planet,choose]=useState(world?.planet??'Tatooine'),[point,locate]=useState([world?.east??3470,world?.north??-4884])
   const [archives,mount]=useState<SceneArchive>()
   const [region,display]=useState<Region>()
   const [busy,report]=useState(''),[atlas,setAtlas]=useState<HTMLCanvasElement>()
   const job=useRef<AbortController|null>(null)
   const [mode,quality]=useState(0),[objects,place]=useState<Placement[]>([])
   const [models,load]=useState<T.Group[]>([]),[item,select]=useState(0)
-  const [picked,pick]=useState<T.Group>()
+  const [picked,pick]=useState<Placement>()
   const [library,setLibrary]=useState<TreLibrary>()
   const [index,setIndex]=useState<Asset[]>([])
   const [catalogStatus,indexStatus]=useState('')
@@ -79,6 +81,10 @@ export default function SceneBuilder(){
   const [gridSize,setGrid]=useState(1)
   const [tool,changeTool]=useState<Tool>('place')
   const [history,setHistory]=useState<{objects:Placement[],selectedIds:string[]}[]>([])
+  const present=new Set(objects.map(o=>o.id))
+  const removed=region?.originals.filter(o=>!present.has(o.id)).map(o=>o.snapshotId!)??[]
+  const changed=removed.length>0||objects.some((o,i)=>o!==region?.originals[i])
+  const fixedScale=objects.some(o=>o.snapshotId!==undefined&&selectedIds.includes(o.id))
   const active=objects.find(o=>o.id===selection)
   const projectFile=useRef<HTMLInputElement>(null)
   const [ready,setReady]=useState(false)
@@ -87,6 +93,7 @@ export default function SceneBuilder(){
     setHistory([]);place(next);focus(expand(next,ids));changeTool(ids.length?'translate':'place')
   }
   function commit(next:Placement[],ids:string[]){
+    if(next.some(o=>o.snapshotId!==undefined&&o.scale.some(n=>n!==1)))throw Error('Native snapshot objects have fixed scale.')
     if(next.length>objectLimit)throw Error('A scene supports up to '+objectLimit+' placements.')
     setHistory(list=>[...list.slice(-49),{objects,selectedIds}])
     place(next);focus(ids);fail('')
@@ -96,6 +103,10 @@ export default function SceneBuilder(){
       position:[-point.x,point.y,point.z],rotation:[0,0,0],scale:[1,1,1]}
     commit([...objects,obj],[obj.id])
     return record(obj)
+  }
+  function copyAt(source:Placement,p:T.Vector3){
+    const copy:Placement={...source,id:crypto.randomUUID(),group:undefined,position:[-p.x,p.y,p.z]}
+    commit([...objects,copy],[copy.id])
   }
   function find(id:unknown=selection){
     const target=objects.find(o=>o.id===id)
@@ -196,6 +207,8 @@ export default function SceneBuilder(){
     select(value=>value===-1?0:value)
     return ()=>region?.dispose()
   },[region])
+  const override=world&&planet===world.planet?{data:world.data,terrain:world.terrain}:undefined
+  useEffect(()=>{if(world?.files.length)void open(world.files)},[])
   async function open(files:File[]){
     if(!files.length)return
     report('Indexing local archives…')
@@ -241,10 +254,10 @@ export default function SceneBuilder(){
     report('Loading '+planet+'…')
     fail('')
     try{
-      const next=await archives.load(target.toLowerCase(),east,north,request.signal,report)
+      const next=await archives.load(target.toLowerCase(),east,north,request.signal,report,target===planet?override:undefined)
       if(request.signal.aborted){next.dispose();return}
       choose(target);locate([east,north]);display(next)
-      reset()
+      reset(next.originals)
     }catch(e){fail(String(e))}
     finally{report('')}
   }
@@ -318,7 +331,7 @@ export default function SceneBuilder(){
     const boxes=highlighted.map(({node})=>new T.BoxHelper(node,node===target?0x49ecd5:0xffad56))
     for(const box of boxes)helpers.add(box)
     if(target&&tool!=='place'&&!busy){
-      gizmo.setMode(tool)
+      gizmo.setMode(fixedScale&&tool==='scale'?'translate':tool)
       gizmo.attach(target)
     }
     const refresh=()=>{
@@ -339,7 +352,10 @@ export default function SceneBuilder(){
       if(!target||!active)return
       const {position:p,rotation:r,scale:s}=target
       try{
-        edit(active,{position:[-p.x,p.y,p.z],rotation:[r.x*degrees,r.y*degrees,r.z*degrees],scale:s.toArray()})
+        const action=gizmo.getMode()
+        edit(active,{position:action==='translate'?[-p.x,p.y,p.z]:active.position,
+          rotation:action==='rotate'?[r.x*degrees,r.y*degrees,r.z*degrees]:active.rotation,
+          scale:action==='scale'?s.toArray():active.scale})
       }catch(e){
         target.position.set(-active.position[0],active.position[1],active.position[2])
         target.rotation.set(...active.rotation.map(n=>n/degrees) as Triple)
@@ -357,34 +373,28 @@ export default function SceneBuilder(){
       if(!down||e.button!==0||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return
       const rect=el.getBoundingClientRect(),ray=new T.Raycaster()
       ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera)
-      const hit=ray.intersectObject(group,true)[0]
+      let hit=ray.intersectObject(group,true)[0]
       const placed=ray.intersectObjects(instances,true)[0]
-      if(!e.shiftKey&&placed&&(!hit||placed.distance<=hit.distance)){
+      if(placed&&(!hit||placed.distance<=hit.distance)){
         let root=placed.object
         while(root.parent&&root.parent!==scene)root=root.parent
-        selectObject(objects[instances.indexOf(root as T.Group)].id,e.ctrlKey||e.metaKey)
-        return
-      }
-      if(!e.shiftKey&&tool!=='place'){focus([]);return}
-      if(hit){
-        if(e.shiftKey){
-          const source=hit.object.parent
-          if(source instanceof T.Group&&source!==group){
-            pick(source)
-            select(-1);changeTool('place')
-          }
+        const o=objects[instances.indexOf(root as T.Group)]
+        if(e.shiftKey&&o.snapshotId!==undefined){
+          pick(o);select(-1);changeTool('place')
           return
         }
+        if(!e.altKey||tool!=='place'){
+          selectObject(o.id,e.ctrlKey||e.metaKey)
+          return
+        }
+        hit=placed
+      }
+      if(tool!=='place'){focus([]);return}
+      if(hit){
         let model:T.Group|undefined
         if(item===-2)model=native
         else if(item>=0)model=item<3?(props.current[item]??=prop(item)):models[item-3]
-        if(item===-1){
-          if(!picked)return
-          model=snapshot(picked)
-          model.children.forEach((child,i)=>{
-            if(child instanceof T.Mesh)child.material=originals.get(picked.children[i] as T.Mesh)??child.material
-          })
-        }
+        if(item===-1&&picked)attempt(()=>copyAt(picked,hit.point))
         if(model)attempt(()=>add(model,hit.point))
       }
     }
@@ -458,7 +468,7 @@ export default function SceneBuilder(){
     return original&&variant?tinted(original,variant[1]):original
   }
   async function downloadScene(format:string){
-    if(!region||!archives||!objects.length)throw Error('Place an object first.')
+    if(!region||!archives||(!objects.length&&!removed.length))throw Error('Place an object first.')
     report('Building scene export…')
     try{
       const {blob,filename,...info}=await exportScene(archives,region,planet,objects,format)
@@ -475,6 +485,7 @@ export default function SceneBuilder(){
     if(!region||!view.current)throw Error('Load a region first.')
     const {camera,controls}=view.current
     const scene:SceneProject={format:'swgs-scene-1',planet,east:region.east,north:region.north,mode,
+      ...(removed.length||objects.some(o=>o.snapshotId!==undefined)?{snapshotHash:region.snapshotHash,removed}:{}),
       camera:{eye:camera.position.toArray(),target:controls.target.toArray()},selection,selectedIds,gridSize,objects:objects.map(record)}
     const project=JSON.stringify(scene)
     parseScene(project)
@@ -491,12 +502,14 @@ export default function SceneBuilder(){
   async function restore(project:SceneProject){
     if(!archives||!view.current)throw Error('Choose matching TRE archives before opening a project.')
     const {planet:target,east,north}=project
+    if(world&&target!==planet)throw Error('Select the project planet in World Builder first.')
     const request=job.current=new AbortController()
     report('Restoring scene…');fail('')
     let next:Region|undefined
     try{
       const cache=new Map<string,T.Group>()
-      for(const {asset,name} of project.objects){
+      for(const {asset,name,snapshotId} of project.objects){
+        if(snapshotId!==undefined)continue
         if(cache.has(asset)||asset.startsWith('snapshot:'))continue
         let model:T.Group|undefined
         if(asset.startsWith('glb:')){
@@ -514,17 +527,40 @@ export default function SceneBuilder(){
         if(!model)throw Error('Could not restore '+name)
         cache.set(asset,model)
       }
-      next=await archives.load(target.toLowerCase(),east,north,request.signal,report)
+      next=await archives.load(target.toLowerCase(),east,north,request.signal,report,target===planet?override:undefined)
       request.signal.throwIfAborted()
       if(next.east!==east||next.north!==north)throw Error('This archive set returned a different region.')
+      if(project.snapshotHash&&project.snapshotHash!==next.snapshotHash)throw Error('Snapshot has changed. Link the original TREs for this project.')
+      const originals=new Map(next.originals.map(o=>[o.snapshotId!,o]))
+      const deleted=new Set(project.removed)
+      for(const id of deleted)if(!originals.has(id))throw Error('Missing snapshot object '+id)
       const snapshots=new Map<string,T.Group>()
-      for(const source of next.group.children)if(source instanceof T.Group)snapshots.set(snapshotKey(source),source)
+      if(project.objects.some(o=>o.asset.startsWith('snapshot:'))){
+        // Older projects referenced one mesh by its original region-space matrix.
+        for(const o of next.originals){
+          const matrix=new T.Matrix4().makeRotationFromEuler(new T.Euler(...o.rotation.map(n=>n/degrees) as Triple))
+          matrix.setPosition(-o.position[0],o.position[1],o.position[2])
+          for(const part of o.model.children){
+            const mesh=part.clone() as T.Group
+            mesh.matrix.premultiply(matrix)
+            snapshots.set(snapshotKey(mesh),mesh)
+          }
+        }
+      }
       const restored=project.objects.map(o=>{
+        if(o.snapshotId!==undefined){
+          const base=originals.get(o.snapshotId)
+          if(!base||base.asset!==o.asset)throw Error('Missing snapshot object '+o.snapshotId)
+          return {...o,model:base.model}
+        }
         const source=snapshots.get(o.asset)
         const model=cache.get(o.asset)??(source&&snapshot(source))
         if(!model)throw Error('Missing snapshot mesh. Reconnect the original TREs.')
         return {...o,model}
       })
+      const saved=new Set(restored.map(o=>o.id))
+      for(const o of next.originals)if(!saved.has(o.id)&&!deleted.has(o.snapshotId!))restored.push(o)
+      if(restored.length>objectLimit)throw Error('Too many objects in this region.')
       const {camera,controls}=view.current
       camera.position.fromArray(project.camera.eye)
       controls.target.fromArray(project.camera.target)
@@ -539,14 +575,14 @@ export default function SceneBuilder(){
     try{
       if(file.size>projectLimit)throw Error('Scene project exceeds 1.5 MB.')
       const project=parseScene(await file.text())
-      if(objects.length&&!window.confirm('Replace the current scene with this project?'))return
+      if(changed&&!window.confirm('Replace the current scene with this project?'))return
       await restore(project)
     }catch(e){fail(String(e))}
   }
   useWorkspace(async({tool,args})=>{
     if(tool==='get_scene')return {
-      workspace:'Editable sandbox',planet,planets,target:point,busy,error,profile:archives?.policy,catalogStatus,
-      region:region&&{east:region.east,north:region.north,snapshotObjects:region.count},
+      workspace:world?'World Builder · 3D region':'Editable sandbox',planet,planets,target:point,busy,error,profile:archives?.policy,catalogStatus,
+      region:region&&{east:region.east,north:region.north,snapshotObjects:region.count,removedSnapshotIds:removed},
       categories,selectedAsset:selected,selection,selectedIds,gridSize,mode,placements:objects.map(record),
       actions:['search_assets','load_region','place_asset','select_objects','group_objects','ungroup_objects','snap_to_grid','snap_to_terrain','export_scene','select_object','move_object','rotate_object','scale_object','duplicate_object','delete_object','save_scene','open_scene','render_mode','get_preview','undo']
     }
@@ -559,16 +595,16 @@ export default function SceneBuilder(){
     if(busy)throw Error('Wait for '+busy)
     if(tool==='open_scene'){
       if(!archives||!ready)throw Error('Connect matching archives first.')
-      if(objects.length&&args.replace!==true)throw Error('Save the current scene and set replace to true to replace it.')
+      if(changed&&args.replace!==true)throw Error('Save the current scene and set replace to true to replace it.')
       const project=parseScene(String(args.project))
       void restore(project).catch(e=>fail(String(e)))
       return {loading:true,next:'Poll get_scene for completion and check error.'}
     }
     if(tool==='load_region'){
       if(!archives)throw Error('The user must choose local TREs first.')
-      if(objects.length)throw Error('Changing regions would discard placements. Ask the user to change regions.')
+      if(changed)throw Error('Changing regions would discard placements. Ask the user to change regions.')
       const target=planets.find(p=>p.toLowerCase()===String(args.planet).toLowerCase().replace(/\s+iv$/,'4'))
-      if(!target)throw Error('Unknown planet')
+      if(!target||world&&target!==planet)throw Error('Select the matching planet first.')
       void loadRegion(target,Number(args.east),Number(args.north))
       return {loading:true,next:'Poll get_scene until loading completes.'}
     }
@@ -607,13 +643,22 @@ export default function SceneBuilder(){
     throw Error('Tool unavailable in the sandbox.')
   })
   return <main className="builder">
-    <h2>Editable sandbox</h2>
-    <p>Choose your game archives, pick a planet, then click its map and load the region. In Place mode, click terrain or a building to add an object. Click a placed object to select it. Drag the handles or edit the values below. Shift-click a snapshot mesh to copy it, then click to place a copy. Drag to orbit, right-drag to pan and scroll to zoom.</p>
+    {world?<div className="world-return">
+      <button onClick={()=>{if(!changed||window.confirm('Leave the region without applying edits?'))world.back()}}>← Planet map</button>
+      <strong>World Builder / 3D region</strong>
+      <button disabled={!region||!!busy||!archives} onClick={async()=>{
+        try{
+          const result=await exportScene(archives!,region!,planet,objects,'snapshot')
+          world.back(new Uint8Array(await result.blob.arrayBuffer()))
+        }catch(e){fail(String(e))}
+      }}>Apply to world</button>
+    </div>:<h2>Editable sandbox</h2>}
+    <p>Choose your game archives, pick a planet, then click its map and load the region. Click a snapshot object or a new placement to select it. In Place mode, click terrain or Alt-click a surface to add an object. Drag the handles or edit the values below. Shift-click a snapshot object to copy it, then click to place a copy. Drag to orbit, right-drag to pan and scroll to zoom.</p>
     <div className="workbench">
       <aside>
         <label>Local TREs and optional profile<input type="file" multiple disabled={!!busy} accept=".tre,.toc,.cfg,.json" onChange={e=>void open(Array.from(e.target.files||[]))}/></label>
         <small>{archives?.policy||'Files stay on this device. Select a complete pre-CU set or include a matching mount profile.'}</small>
-        <label>Planet<select disabled={!!busy} value={planet} onChange={e=>{
+        <label>Planet<select disabled={!!busy||!!world} value={planet} onChange={e=>{
           choose(e.target.value);locate(e.target.value==='Naboo'?[-4861,4151]:e.target.value==='Tatooine'?[3470,-4884]:[0,0])
           display(undefined);reset()
         }}>{planets.map(name=><option key={name} value={name}>{name==='Yavin4'?'Yavin IV':name}</option>)}</select></label>
@@ -629,7 +674,7 @@ export default function SceneBuilder(){
             locate([Math.round((e.clientX-r.left)/r.width*16384-8192),Math.round(8192-(e.clientY-r.top)/r.height*16384)])
           }}/>
         <small>Target {x}, {z} · {objects.length} {objects.length===1?'object':'objects'}</small>
-        <button disabled={!atlas||!!busy} onClick={()=>void loadRegion()}>Load region</button>
+        <button disabled={!archives||(!world&&!atlas)||!!busy} onClick={()=>void loadRegion()}>Load region</button>
         <AssetPicker assets={assets} selected={selected||'Dome'} disabled={!!busy}
           choose={a=>void selectAsset(a).catch(e=>fail(String(e)))}/>
         {catalogStatus&&<small>{catalogStatus}</small>}
@@ -654,7 +699,8 @@ export default function SceneBuilder(){
           ids={selectedIds} all={()=>selectMany(objects.map(o=>o.id))} group={join=>attempt(()=>groupSelection(join))}
           spacing={gridSize} snap={(terrain,size)=>attempt(()=>snap(terrain,size))}
           download={format=>void downloadScene(format).catch(e=>fail(String(e)))}
-          tool={tool} changeTool={changeTool} disabled={!!busy}
+          canExport={!!objects.length||!!removed.length} fixedScale={fixedScale}
+          tool={fixedScale&&tool==='scale'?'translate':tool} changeTool={changeTool} disabled={!!busy}
           update={value=>attempt(()=>edit(find(),value))} duplicate={()=>attempt(()=>duplicate(find()))}
           remove={()=>attempt(()=>remove(find()))} canUndo={!!history.length} undo={undo}/>}
         <div><select aria-label="Render mode" value={mode} onChange={e=>quality(+e.target.value)}>{modes.map((name,i)=><option key={i} value={i}>{name}</option>)}</select>

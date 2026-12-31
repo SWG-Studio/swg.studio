@@ -2,7 +2,7 @@ import type {Group} from 'three/webgpu'
 
 export type Triple=[number,number,number]
 export type Transform={position:Triple,rotation:Triple,scale:Triple}
-export type ObjectRecord=Transform & {group?:string,id:string,asset:string,name:string}
+export type ObjectRecord=Transform & {snapshotId?:number,group?:string,id:string,asset:string,name:string}
 export type Placement=ObjectRecord & {model:Group}
 export type SceneProject={
   format:'swgs-scene-1'
@@ -12,6 +12,8 @@ export type SceneProject={
   mode:number
   camera:{eye:Triple,target:Triple}
   selection:string|null
+  snapshotHash?:string
+  removed?:number[]
   selectedIds?:string[]
   gridSize?:number
   objects:ObjectRecord[]
@@ -31,8 +33,8 @@ function triple(value:unknown,key:keyof Transform):Triple{
 export function transform(value:Transform):Transform{
   return {position:triple(value.position,'position'),rotation:triple(value.rotation,'rotation'),scale:triple(value.scale,'scale')}
 }
-export function record({id,name,asset,group,position,rotation,scale}:ObjectRecord):ObjectRecord{
-  return {id,name,asset,group,position,rotation,scale}
+export function record({id,name,asset,group,snapshotId,position,rotation,scale}:ObjectRecord):ObjectRecord{
+  return {id,name,asset,group,snapshotId,position,rotation,scale}
 }
 export function parseScene(text:string):SceneProject{
   if(new Blob([text]).size>projectLimit)throw Error('Scene project exceeds 1.5 MB.')
@@ -48,24 +50,33 @@ export function parseScene(text:string):SceneProject{
       ||typeof o.asset!=='string'||!o.asset.length||o.asset.length>512||typeof o.name!=='string'||o.name.length>256)
       throw Error('Invalid object reference or duplicate ID.')
     if(o.group!==undefined&&(typeof o.group!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(o.group)))throw Error('Invalid group ID.')
+    if(o.snapshotId!==undefined&&(!Number.isInteger(o.snapshotId)||!Array.isArray(o.scale)||o.scale.some(n=>n!==1)))
+      throw Error('Snapshot objects require their original scale and network ID.')
+    if(o.id.startsWith('ws-')&&o.id!=='ws-'+o.snapshotId)throw Error('Invalid snapshot ID.')
     ids.add(o.id)
     return {...record(o),...transform(o)}
   })
   if(p.selection!==null&&!ids.has(p.selection))throw Error('The selected object is missing.')
-  const {selectedIds,gridSize}=p
+  const {selectedIds,gridSize,snapshotHash,removed}=p
+  if(snapshotHash!==undefined||removed!==undefined||objects.some(o=>o.snapshotId!==undefined)){
+    if(typeof snapshotHash!=='string'||!/^[a-f0-9]{64}$/.test(snapshotHash)||!Array.isArray(removed)||
+      removed.length>objectLimit||!removed.every(n=>Number.isInteger(n)&&!ids.has('ws-'+n)))
+      throw Error('Invalid snapshot edit history.')
+  }
   if(selectedIds!==undefined&&(!Array.isArray(selectedIds)||selectedIds.length>objects.length||
     !selectedIds.every(id=>ids.has(id))||new Set(selectedIds).size!==selectedIds.length||
     (selectedIds.at(-1)??null)!==p.selection))throw Error('Invalid selection.')
   if(gridSize!==undefined&&(!Number.isFinite(gridSize)||gridSize<.01||gridSize>128))throw Error('Invalid grid spacing.')
   const camera={eye:triple(p.camera?.eye,'position'),target:triple(p.camera?.target,'position')}
-  return {format:p.format,planet:p.planet,east:p.east,north:p.north,mode:p.mode,camera,selectedIds,gridSize,selection:p.selection,objects}
+  return {format:p.format,planet:p.planet,east:p.east,north:p.north,mode:p.mode,camera,snapshotHash,removed,selectedIds,gridSize,selection:p.selection,objects}
 }
 
 // References are independent of GLB file names and import order.
-export async function glbKey(data:ArrayBuffer){
+export async function fileHash(data:ArrayBuffer){
   const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
-  return 'glb:'+Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('')
+  return Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('')
 }
+export async function glbKey(data:ArrayBuffer){return 'glb:'+await fileHash(data)}
 export function snapshotKey(group:Group){
   const pose=group.matrix.elements.map(v=>Math.round(v*1000)).join(',')
   const meshes=group.children.map(m=>'geometry' in m?(m as import('three/webgpu').Mesh).geometry.attributes.position.count:0)

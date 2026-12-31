@@ -11,7 +11,7 @@ import {repo,renderer,guide,studioUrl} from './links'
 const SceneBuilder=lazy(()=>import('./Viewer'))
 const tool=location.hostname.split('.')[0]
 const cards=[
-  {id:'world',title:'World Builder',status:'Planned',description:'Build and edit SWG snapshots in your browser and connect to live servers.'},
+  {id:'world',title:'World Builder',status:'Preview',description:'Edit planetary snapshots, inspect object hierarchies and build regions in 3D.'},
   {id:'3d',title:'3D Studio',status:'Available',description:'Explore TRE archives, edit models, rig characters and export game assets.'},
   {id:'scene',title:'Scene Builder',status:'Preview',description:'Load a region from your TREs, place objects and render a miniature 3D scene.'},
   {id:'add',title:'Add your tool',status:'Contributor guide',description:'Share a kit item, propose a feature or submit a new tool for SWG Studio.'}
@@ -42,17 +42,10 @@ function Home(){
     </section>
   </main>
 }
-function World(){
-  return <main className="roadmap"><Art id="world"/><div className="divider">Planned</div>
-    <h1>World Builder</h1>
-    <p>Inspired by SWB and Webclient, this browser editor will let you create and edit SWG snapshots, sculpt terrain, and place and transform objects.</p>
-    <p>Live connections to Core3, SWG Source and Bevy servers are planned.</p>
-    <a className="outline" href={repo+'/issues'}>Share an idea <ArrowUpRight size={16}/></a>
-  </main>
-}
+const World=lazy(()=>import('./WorldBuilder'))
 const active=cards.find(c=>c.id===tool)
 if(active)document.title=active.title+' · SWG Studio'
-createRoot(document.getElementById('root')!).render(<div className="portal">
+createRoot(document.getElementById('root')!).render(<div className={tool==='world'?'portal world-app':'portal'}>
   <header><nav>
     <a className="wordmark" href={studioUrl()}><img src={logo} alt=""/>SWG Studio</a>
     <a href={studioUrl('3d')} title="Choose a game folder or TRE archives in 3D Studio"><FolderOpen size={17}/>Asset packs</a>
@@ -60,6 +53,6 @@ createRoot(document.getElementById('root')!).render(<div className="portal">
     <a href={guide}><BookOpen size={17}/>Agent guide</a>
     <a className="outline" href={repo}>GitHub <ArrowUpRight size={16}/></a>
   </nav></header>
-  {tool==='world'?<World/>:tool==='scene'?<Suspense fallback={<main>Loading Scene Builder…</main>}><SceneBuilder/></Suspense>:<Home/>}
+  {tool==='world'?<Suspense fallback={<main>Opening World Builder…</main>}><World/></Suspense>:tool==='scene'?<Suspense fallback={<main>Loading Scene Builder…</main>}><SceneBuilder/></Suspense>:<Home/>}
   <footer><span>SWG Studio · Independent fan project</span><a href={renderer}>HD texture renderer <ArrowUpRight size={14}/></a></footer>
 </div>)

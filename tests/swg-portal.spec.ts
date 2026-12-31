@@ -11,7 +11,7 @@ test('studio host links to three independent workspaces', async({page,baseURL})=
   await expect(page.getByRole('link',{name:/Add your tool/})).toHaveAttribute('href','https://github.com/SWG-Studio/swg.studio/tree/live/tools/addons')
   await expect(page.getByRole('link',{name:/HD texture renderer/})).toHaveAttribute('href','https://github.com/SWG-Studio/hd-rerender')
   await page.getByRole('link',{name:/World Builder/}).click()
-  await expect(page.getByText(/Core3/)).toBeVisible()
+  await expect(page.getByLabel('Planet overview')).toBeVisible()
   await page.getByRole('link',{name:'SWG Studio'}).click()
   await page.setViewportSize({width:375,height:800})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
@@ -37,23 +37,30 @@ test('game scenes use the viewer protocol and unload when leaving',async({page,b
   await expect(frame).toHaveCount(0)
 })
 
-async function sandbox(page:Page,baseURL:string){
+async function sandbox(page:Page,baseURL:string,native=false){
   await page.route('**/assetviewer/scene/**',route=>route.abort())
   await page.goto(baseURL!.replace('3d.localhost','scene.localhost'))
   await page.getByText('Editable sandbox',{exact:true}).click()
-  const {form,ints,chunk,strings}=await import('../src/swg')
-  const snapshot=form('WSNP',form('0001',form('NODS'),chunk('OTNL',ints(0))))
+  const {form,ints,chunk,strings,floats}=await import('../src/swg')
+  const node=(id:number,parent:number,x:number,...children:Uint8Array[])=>form('NODE',form('0000',
+    chunk('DATA',ints(id,parent,0,parent?1:0),floats([1,0,0,0,x,0,0,64]),ints(1234)),...children))
+  const tree=node(21,0,0,node(22,21,2))
+  const snapshot=form('WSNP',form('0001',native?form('NODS',tree,node(23,0,5),node(24,0,500)):form('NODS'),
+    native?chunk('OTNL',ints(1),strings(['object/building/shared_house.iff'])):chunk('OTNL',ints(0))))
   const template=form('STAT',form('SHOT',form('0007',chunk('XXXX',strings(['appearanceFilename']),new Uint8Array([1]),strings(['original'])))))
   const module=`
     export default async function init(){}
     export const prepareMount=files=>({files,rows:[],policy:'Fixture'})
     export const planet_map=()=>({width:1,height:1,rgba:new Uint8Array(4),free(){}})
+    export const object_links=()=>['-','','appearance/test.msh']
+    export const mesh=()=>[{vertices:new Float32Array([-2,0,0,0,0,1,0,0, 2,0,0,0,0,1,1,0, 0,3,0,0,0,1,0,1]),
+      indices:new Uint16Array([0,1,2]),shader:'',free(){}}]
     export class Reader{
       async mount(){return {}}
       async lookup(name){return {results:[{data:new Uint8Array(name.endsWith('.ws')?[${snapshot}]:[${template}])}]}}
       async world({position:[x,,z],offlinePlanet}){
         if(offlinePlanet!=='naboo'||Math.abs(x)>100||Math.abs(z)>100)throw Error('Wrong region')
-        return {world:{origin:[-x,z],heights:new Float32Array(257*257),images:[],models:[]}}
+        return {world:{origin:[-x,z],ground:0,heights:new Float32Array(257*257),images:[],models:[]}}
       }
       close(){}
     }`
@@ -155,13 +162,7 @@ test('agent controls the same placements and can round trip a scene',async({page
   await page.getByRole('button',{name:'Connect Agent'}).click()
   await page.waitForFunction(()=>Boolean(document.querySelector<HTMLInputElement>('[aria-label="Agent link"]')?.value))
   await page.getByRole('button',{name:'Close',exact:true}).click()
-  const invoke=(name:string,args:Record<string,unknown>={})=>page.evaluate(async({name,args})=>{
-    const link=document.querySelector<HTMLInputElement>('[aria-label="Agent link"]')!.value
-    const res=await fetch(link+'/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)})
-    const data=await res.json()
-    if(!res.ok)throw Error(data.error)
-    return data
-  },{name,args})
+  const invoke=sceneAgent(page)
   const {id}=await invoke('place_asset',{id:'kit/2',east:1,north:1})
   expect((await invoke('select_object',{id})).selection).toBe(id)
   await invoke('move_object',{id,position:[5,2,-3]})
@@ -253,4 +254,102 @@ test('reopen a scene in a fresh tab with a renamed local GLB',async({page,contex
   await next.getByLabel('Scene project').setInputFiles({name:'new.swgs',mimeType:'application/json',buffer:project})
   await expect(next.getByText(/1 object$/)).toBeVisible()
   await expect(next.getByLabel('Placed objects')).toHaveValue(JSON.parse(project.toString()).selection)
+})
+
+function sceneAgent(page:Page){
+  return (name:string,args:Record<string,unknown>={})=>page.evaluate(async({name,args})=>{
+    const link=document.querySelector<HTMLInputElement>('[aria-label="Agent link"]')!.value
+    const res=await fetch(link+'/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)})
+    const data=await res.json()
+    if(!res.ok)throw Error(data.error)
+    return data
+  },{name,args})
+}
+
+test('snapshot edits round trip and preserve native hierarchy in both exports',async({page,baseURL})=>{
+  await sandbox(page,baseURL!,true)
+  await page.getByRole('button',{name:'Connect Agent'}).click()
+  await page.waitForFunction(()=>Boolean(document.querySelector<HTMLInputElement>('[aria-label="Agent link"]')?.value))
+  await page.getByRole('button',{name:'Close',exact:true}).click()
+  const invoke=sceneAgent(page)
+  const initial=await invoke('get_scene')
+  expect(initial.placements.map((o:any)=>o.snapshotId)).toEqual([21,23])
+  await page.getByLabel('Placed objects').selectOption('ws-21')
+  await expect(page.getByRole('button',{name:'Scale',exact:true})).toBeDisabled()
+  await invoke('move_object',{position:[1,2,3]})
+  await invoke('rotate_object',{rotation:[0,90,0]})
+  const copy=await invoke('duplicate_object')
+  expect(copy.snapshotId).toBe(21)
+  await invoke('select_object',{id:'ws-23'})
+  await invoke('delete_object')
+  await invoke('undo')
+  await page.getByRole('button',{name:'Delete',exact:true}).click()
+  const saved=await invoke('save_scene')
+  expect(JSON.parse(saved.project).removed).toEqual([23])
+  await invoke('open_scene',{project:saved.project,replace:true})
+  await expect.poll(async()=> (await invoke('get_scene')).busy).toBe('')
+  expect((await invoke('get_scene')).placements).toEqual(JSON.parse(saved.project).objects)
+  async function download(format:string){
+    const pending=page.waitForEvent('download')
+    expect(await invoke('export_scene',{format})).toMatchObject({modified:1,copies:1,deleted:1})
+    return readFile(await (await pending).path())
+  }
+  const ws=await download('snapshot')
+  const {readTre,treFile}=await import('../src/tre')
+  const tre=await readTre(new Blob([new Uint8Array(await download('tre'))]))
+  expect(Buffer.from(await treFile(tre,tre.entries[0]))).toEqual(ws)
+  const pos=36+32
+  expect(ws.readInt32LE(pos)).toBe(21)
+  expect(ws.readFloatLE(pos+24)).toBeCloseTo(-Math.SQRT1_2)
+  expect(ws.readFloatLE(pos+32)).toBe(initial.region.east+1)
+  expect(ws.readUInt32LE(pos+48)).toBe(1234)
+  expect(ws.readInt32LE(pos+84)).toBe(22)
+  expect(ws.readInt32LE(pos+168)).toBe(24)
+  const duplicate=pos+252
+  expect(ws.readFloatLE(duplicate+32)).toBe(initial.region.east+3)
+  expect(ws.readInt32LE(duplicate)).not.toBe(21)
+  expect(ws.readInt32LE(duplicate+84)).not.toBe(22)
+  expect(ws.readInt32LE(duplicate+88)).toBe(ws.readInt32LE(duplicate))
+  await invoke('select_objects',{ids:['ws-21',copy.id]})
+  await invoke('delete_object')
+  expect((await invoke('get_scene')).placements).toEqual([])
+  expect(await invoke('export_scene',{format:'snapshot'})).toMatchObject({deleted:2,placements:0})
+})
+
+test('World Builder edits, exports and reopens a whole planet through the agent and UI',async({page,baseURL})=>{
+  await page.goto(baseURL!.replace('3d.localhost','world.localhost'))
+  await page.getByRole('button',{name:'Start empty'}).click()
+  await page.getByRole('button',{name:'Connect Agent'}).click()
+  await page.waitForFunction(()=>Boolean(document.querySelector<HTMLInputElement>('[aria-label="Agent link"]')?.value))
+  await page.getByRole('button',{name:'Close',exact:true}).click()
+  const invoke=sceneAgent(page)
+  const path='object/static/structure/shared_tower.iff'
+  const {id}=await invoke('place_template',{path,position:[108,2,-83]})
+  expect((await invoke('search_world',{query:'tower'})).hits[0].id).toEqual(id)
+  await invoke('set_radius',{radius:74})
+  await invoke('rotate_object',{rotation:[0,30,0]})
+  await invoke('duplicate_object')
+  await invoke('undo')
+  await invoke('redo')
+  expect((await invoke('get_scene')).objects).toBe(2)
+  await page.getByRole('button',{name:'Delete',exact:true}).click()
+  await expect(page.locator('.tree button')).toHaveCount(1)
+  const saving=page.waitForEvent('download')
+  await page.getByText('Save .ws',{exact:true}).click()
+  const ws=await readFile(await (await saving).path())
+  page.once('dialog',d=>d.accept())
+  await page.getByLabel('World files').setInputFiles({name:'tatooine.ws',mimeType:'application/octet-stream',buffer:ws})
+  await expect(page.locator('.world-status')).toContainText('tatooine.ws')
+  await page.locator('.tree button').first().click()
+  expect((await invoke('get_scene')).selected).toMatchObject({id,radius:74,position:[108,2,-83]})
+  expect((await invoke('inspect_hierarchy')).children).toEqual([])
+  const tre=page.waitForEvent('download')
+  await invoke('export_scene',{format:'tre'})
+  const {readTre,treFile}=await import('../src/tre')
+  const patch=await readTre(new Blob([new Uint8Array(await readFile(await (await tre).path()))]))
+  expect(Buffer.from(await treFile(patch,patch.entries[0]))).toEqual(ws)
+  await page.getByRole('button',{name:'3D region'}).click()
+  await expect.poll(async()=> (await invoke('get_scene')).workspace).toContain('3D region')
+  await page.getByText('← Planet map').click()
+  await expect.poll(async()=> (await invoke('get_scene')).objects).toBe(1)
 })
