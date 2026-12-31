@@ -5,7 +5,7 @@ import '@fontsource-variable/inter'
 import './portal.css'
 import banner from '../branding/swg-studio.png'
 import logo from '../branding/swg-studio-avatar.png'
-import {Art} from './Art'
+import {Art,HeroMotion} from './Art'
 import {repo,renderer,guide,studioUrl} from './links'
 
 const SceneBuilder=lazy(()=>import('./Viewer'))
@@ -24,7 +24,7 @@ function AgentButton(){
 }
 function Home(){
   return <main>
-    <h1><img src={banner} alt="SWG Studio"/></h1>
+    <h1 className="hero"><img src={banner} alt="SWG Studio"/><HeroMotion/></h1>
     <p className="intro">Open-source, fan-made tools for <strong>Star Wars Galaxies</strong>.</p>
     <div className="divider">Choose your workspace</div>
     <div className="cards">{cards.map(({id,title,status,description})=>

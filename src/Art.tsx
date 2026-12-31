@@ -1,5 +1,35 @@
 const range=(n:number)=>Array.from({length:n},(_,i)=>i)
 
+// Coordinates follow the original banner. Leave the circular landscape in front of the grid.
+export function HeroMotion(){
+  return <svg className="hero-motion" viewBox="0 0 1983 793" aria-hidden="true">
+    <defs>
+      <clipPath id="floor"><path d="M0 646H171Q281 755 432 755Q583 755 694 646H1983V793H0Z"/></clipPath>
+      <clipPath id="projection"><path d="M458 333L585 270 708 332V460L601 576H565L458 461Z"/></clipPath>
+      <linearGradient id="beam" x2="0" y2="1">
+        <stop stopColor="#54ffff" stopOpacity=".05"/><stop offset="1" stopColor="#54ffff" stopOpacity=".55"/>
+      </linearGradient>
+    </defs>
+    <g clipPath="url(#floor)">
+      <rect y="646" width="1983" height="147" fill="#070e1c"/>
+      <g stroke="#35dfd0" strokeWidth="1.75" opacity=".82">
+        {range(33).map(i=><path key={i} d={`M${1004+(i-16)*65} 646L${1004+(i-16)*160} 793`}/>)}
+        <path d="M0 647H1983"/>
+        <g className="rows">
+          {range(12).map(i=><path key={i} d={`M0 ${646+2*1.45**i}H1983`}/>)}
+        </g>
+      </g>
+    </g>
+    <g className="hologram">
+      <g clipPath="url(#projection)">
+        <rect x="458" y="270" width="250" height="306" fill="url(#beam)"/>
+        <rect className="scan" x="458" y="576" width="250" height="32" fill="url(#beam)"/>
+      </g>
+      <path stroke="#beffff" strokeWidth="6" fill="none" d="M458 333L585 270 708 332V460L585 522 458 461ZM458 333L585 394 708 332M585 270V522"/>
+    </g>
+  </svg>
+}
+
 function Grid(){
   return <g stroke="currentColor" strokeWidth=".65" opacity=".5">
     {range(31).map(i=><path key={i} d={`M${70+9*i} 100 L${-250+i*30} 170`}/>)}
@@ -9,7 +39,7 @@ function Grid(){
 
 function World(){
   return <>
-    <circle cx="146" cy="70" r="48" fill="#ff8434"/><circle cx="216" cy="49" r="15" fill="#ffac56"/>
+    <circle className="sun" cx="146" cy="70" r="48" fill="#ff8434"/><circle className="moon" cx="216" cy="49" r="15" fill="#ffac56"/>
     <path fill="#965261" d="M0 42l55 23 16 20 55 8 14-8 33-4 6-11 24 1 4 10 45 11 38-17 110-10v95H0Z"/>
     <path fill="#452e46" d="M0 31l43 10 5 29 40 9 6 13 65 13 81-14 29-19 14-42 48-3 9 26 60-20v127H0Z"/>
     <path fill="#df7950" d="M240 91l29-19 14-42 48-3-40 8-3 28-3-20-8 33zM25 40l18 1 5 29 40 9-46-5z"/>
@@ -23,7 +53,7 @@ function Cube(){
   return <>
     <Grid/>
     <ellipse cx="200" cy="129" rx="83" ry="13" fill="none" stroke="#42ffe4" opacity=".5"/>
-    <g stroke="currentColor" fill="#14bfae" fillOpacity=".1">
+    <g className="cube" stroke="currentColor" fill="#14bfae" fillOpacity=".1">
       <path strokeDasharray="4 4" d="M146 101l54-29 54 29M200 72V15"/>
       {['matrix(1 .52 0 1 146 43)','matrix(-1 .52 0 1 254 43)','matrix(1 .52 -1 .52 200 15)'].map(t=>
         <g key={t} transform={t}><rect width="54" height="56" strokeWidth="1.8"/>
@@ -35,7 +65,7 @@ function Cube(){
 
 function Scene(){
   return <>
-    <g stroke="currentColor" strokeDasharray="4 4" fill="none" opacity=".55">
+    <g className="bounds" stroke="currentColor" strokeDasharray="4 4" fill="none" opacity=".55">
       <path d="M80 89V26L200-22l120 48v63M80 26l120 50 120-50M200 76v64"/>
     </g>
     <path fill="#a95444" d="M80 84v14l120 51 120-51V84Z"/><path fill="#713947" d="M200 149V98l120-14v14Z"/>
@@ -61,7 +91,7 @@ export function Art({id}:{id:string}){
     {id==='world'?<World/>:id==='3d'?<Cube/>:id==='add'?<>
       <Grid/>
       <g fill="none" stroke="currentColor" transform="translate(200 74)">
-        <circle r="62" strokeDasharray="6 6"/>
+        <circle className="orbit" r="62" strokeDasharray="6 6"/>
         <path d="M0-55 48-28V28L0 55-48 28V-28Z" fill="#143348" strokeWidth="3"/>
         <path d="M-24 0H24M0-24V24" strokeWidth="10" strokeLinecap="round"/>
       </g>

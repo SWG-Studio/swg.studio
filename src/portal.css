@@ -12,7 +12,33 @@ nav a,.outline,footer a{gap:9px}
 .outline,button,select{display:inline-flex;background:#101d2d;border:1px solid #35465a;border-radius:8px;padding:10px 16px;color:#f7e7cf;font:600 14px 'Inter Variable',sans-serif;cursor:pointer}
 a:hover,button:hover,.outline:hover{color:var(--mint);border-color:var(--mint)}
 h1{margin:0;text-align:center}
-h1 img{display:block;width:min(645px,100%);margin:24px auto 0;mask-image:linear-gradient(to right,transparent,#000 4% 97%,transparent),linear-gradient(transparent,#000 2% 85%,transparent);mask-composite:intersect;mix-blend-mode:lighten}
+.hero{position:relative;width:min(645px,100%);margin:24px auto 0;mask-image:linear-gradient(to right,transparent,#000 4% 97%,transparent),linear-gradient(transparent,#000 2% 85%,transparent);mask-composite:intersect;mix-blend-mode:lighten}
+.hero img{display:block;width:100%}
+.hero-motion{display:none;position:absolute;inset:0;width:100%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .portal:has(.hero){position:relative;isolation:isolate;overflow:clip}
+  .portal:has(.hero)::before{content:'';position:absolute;inset:-90px 0 0 -40px;z-index:-1;background:url('./stars.svg') 375px 140px;pointer-events:none;animation:star-drift 38s ease-in-out infinite alternate,twinkle 4s ease-in-out infinite alternate}
+  .hero-motion{display:block}
+  .hero-motion .rows{transform-origin:0 646px;animation:roll 1.8s linear infinite}
+  .hologram{filter:drop-shadow(0 0 12px #48ffff);animation:project 3.6s ease-in-out infinite}
+  .hologram .scan{animation:scan 3.6s linear infinite}
+  .art .sun{animation:rise 8s ease-in-out infinite alternate}
+  .art .moon{animation:rise 6s ease-in-out infinite alternate-reverse}
+  .art .cube{animation:rise 2.6s ease-in-out infinite alternate}
+  .art .bounds{animation:trace 1s linear infinite}
+  .ascene g>circle{animation:beacon 1.6s ease-in-out infinite alternate}
+  .art .orbit{animation:orbit 22s linear infinite}
+}
+@keyframes star-drift{to{transform:translate(40px,90px)}}
+@keyframes twinkle{from{opacity:.3}to{opacity:.9}}
+/* Each row expands to the next row's distance from the horizon. */
+@keyframes roll{from{stroke-width:1.75}to{transform:scaleY(1.45);stroke-width:1.207}}
+@keyframes project{0%,100%{opacity:.12}45%,58%{opacity:.95}51%{opacity:.58}74%{opacity:.42}78%{opacity:.55}}
+@keyframes scan{to{transform:translateY(-340px)}}
+@keyframes rise{to{transform:translateY(-10px)}}
+@keyframes trace{to{stroke-dashoffset:-8}}
+@keyframes beacon{to{fill:#fff6ce;r:4px}}
+@keyframes orbit{to{transform:rotate(360deg)}}
 .intro{text-align:center;font-size:clamp(16px,1.5vw,20px);margin:12px 0 35px;color:#cad5e3}
 strong{color:#ffe8c2;font-weight:600}
 .divider,.launch span{text-transform:uppercase;letter-spacing:2.2px;font:600 12px monospace;display:flex;align-items:center;gap:16px;color:var(--mint)}
