@@ -101,13 +101,15 @@ export function snapshot(data:Uint8Array){
       }else root.bytes=bytes
       return new DataView(bytes.buffer).getInt32(32,true)
     },
-    add(path:string,q:T.Quaternion,p:T.Vector3){
+    add(path:string,q:T.Quaternion,p:T.Vector3,key=allocate()){
+      if(used.has(key))throw Error('Duplicate object ID.')
+      used.add(key)
       if(!Number.isFinite(p.lengthSq()))throw Error('Invalid world coordinates.')
       let index=names.indexOf(path)
       if(index<0){index=names.push(path)-1;extra.push(path)}
-      const fields=chunk('DATA',ints(allocate(),0,index,0),floats([q.w,q.x,-q.y,-q.z,p.x,p.y,p.z,128]),ints(0))
+      const fields=chunk('DATA',ints(key,0,index,0),floats([q.w,q.x,-q.y,-q.z,p.x,p.y,p.z,128]),ints(0))
       added.push(form('NODE',form('0000',fields)))
-      return id-1
+      return key
     },
     finish(){
       const size=Array.from(roots.values()).reduce((n,r)=>n+r.bytes.length,0)

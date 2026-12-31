@@ -27,7 +27,7 @@ In the editable sandbox, choose an object category or search by item name, file 
 - Choose **3D region** and load matching local TREs. **Load region** opens the map coordinates. **Apply to world** merges snapshot-compatible edits into the planet as one undo step. Repeat at other locations. Save working regions as `.swgs` or use the regional TRE exporter for generated props.
 - **Save .ws** and **Export TRE** download the current planet snapshot, alone or packaged at `snapshot/<planet>.ws`. The main TRE export includes edited terrain alongside the snapshot. When only terrain is open, it writes a terrain-only patch. Keep the base archives and any external assets mounted.
 
-The planet editor supports WSNP 0001 files up to 16 MB with 32-bit IDs. Live server synchronization is not implemented.
+The planet editor supports WSNP 0001 files up to 16 MB with 32-bit IDs. Use [private server pairing](docs/private-worlds.md) for approved Core3, SWG Source and Bevy prop layers. Live access is disabled until an administrator enrolls the server.
 
 #### Sculpt terrain and paint surfaces
 

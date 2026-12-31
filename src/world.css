@@ -78,3 +78,8 @@
 .terrain-layout .tree button{overflow-wrap:anywhere}
 .terrain-layout .tree{min-height:150px}
 .terrain-layout select{max-width:100%}
+
+.server-panel{font-size:12px;background:#102731}
+.server-panel code{overflow-wrap:anywhere;color:#ffeac5;user-select:all}
+.server-panel a{color:var(--mint)}
+.server-panel [role=alert]{color:#ffb78a}

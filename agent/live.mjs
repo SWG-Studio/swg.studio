@@ -1,3 +1,4 @@
+import {createWorldRelay} from './world.mjs'
 // Live sessions. Several editors share one scene through a link, https://<studio>/live/<key>.
 // People open the link in a browser. Agents use the same link the way they use a private one:
 //   GET  <link>          the studio for a browser, a short guide for an agent
@@ -120,6 +121,7 @@ class Member {
  * upgrade handler for the WebSocket. Both return false for requests that aren't theirs.
  */
 export function createLive() {
+  const world=createWorldRelay()
   const sessions = new Map()
   const ended = new Map()
   const sockets = new WebSocketServer({ noServer: true, maxPayload: limits.message, perMessageDeflate: { threshold: 4096 } })
@@ -347,6 +349,7 @@ export function createLive() {
 
   return Object.assign(relay, {
     upgrade(request, socket, head) {
+      if (world(request,socket,head)) return true
       if (new URL(request.url, 'http://studio').pathname !== '/live/socket') return false
       const { origin, host } = request.headers
       let trusted = false

@@ -12,6 +12,7 @@ import {planets,type Triple} from './sceneProject'
 import {form,chunk,ints} from './swg'
 import {buildTre,readTre,treFile} from './tre'
 import {useWorkspace} from './workspaceBridge'
+import {engines,liveSnapshot,useWorldServer,type LiveProp} from './worldServer'
 import './world.css'
 
 type Frame={data:Uint8Array,selection?:number,terrain?:Uint8Array,terrainChanged?:boolean}
@@ -50,6 +51,14 @@ export default function WorldBuilder(){
   const [template,setTemplate]=useState(''),[error,fail]=useState(''),[busy,report]=useState('')
   const [source,setSource]=useState('Untitled')
   const input=useRef<HTMLInputElement>(null)
+  const server=useWorldServer(),grant=server.grant
+  const [serverPanel,panel]=useState(false)
+  const [linked,link]=useState<{grant:NonNullable<typeof grant>,revision:string,templates:string[],saved:Uint8Array}>()
+  const attached=!!grant&&linked?.grant===grant
+  const locked=!!linked&&(!attached||!grant?.agents)
+  const serverStatus={state:grant?'verified':server.connecting?'pending':'disconnected',...grant,
+    loaded:attached,revision:attached?linked?.revision:undefined,templates:attached&&grant?.agents?linked?.templates:undefined}
+
   const {selection,data,terrain}=frame
   const surface=useMemo(()=>terrain&&terrainFile(terrain),[terrain])
   useEffect(()=>{
@@ -101,6 +110,7 @@ export default function WorldBuilder(){
     if(id===undefined||!roots.has(id))throw Error('Select an object first.')
     const doc=snapshot(data),o=doc.roots.get(id)!
     let next:number|undefined=id
+    if(linked&&action==='set_radius')throw Error('The private layer only stores transforms and templates.')
     if(action==='delete_object'){doc.roots.delete(id);next=undefined}
     else if(action==='set_radius')doc.setRadius(id,Number(value))
     else{
@@ -116,6 +126,7 @@ export default function WorldBuilder(){
     return next===undefined?{deleted:'ws-'+id}:describe(next,snapshot(bytes).roots.get(next)!)
   }
   function add(asset:string,position:Triple){
+    if(linked&&!linked.templates.includes(asset))throw Error('Choose a template approved by the server.')
     if(!/^object\/(?:[\w-]+\/)+shared_[\w.-]+\.iff$/.test(asset)||asset.length>240||asset.includes('..'))
       throw Error('Use a shared template path such as object/static/item/shared_item_tool_radio.iff.')
     if(!position.every(n=>Number.isFinite(n)&&Math.abs(n)<=32768))throw Error('Invalid position.')
@@ -127,8 +138,44 @@ export default function WorldBuilder(){
   function reset(bytes:Uint8Array,name:string,target:string){
     if(bytes.length>limit)throw Error('World exceeds 16 MB.')
     snapshot(bytes)
-    setFrame({data:bytes});history([]);redo([]);setSource(name);choose(target)
+    link(undefined);setTemplate('');setFrame({data:bytes});history([]);redo([]);setSource(name);choose(target)
     setView(initial);browse(0);search('');category('all');setAtlas(undefined);showTerrain(false)
+  }
+  function beginPair(){
+    panel(true)
+    return server.connect()
+  }
+  async function loadServer(agent:boolean,replace=false){
+    if(!grant)throw Error('Complete server verification first.')
+    if((past.length||roots.size||terrain)&&!replace)throw Error('Save your work first. Set replace only with permission.')
+    report('Loading verified server objects…');fail('')
+    try{
+      const result=await server.call('load',agent)
+      const bytes=liveSnapshot(result.objects!)
+      if(!Array.isArray(result.templates)||result.templates.length>512||
+        !result.templates.every(path=>typeof path==='string'&&path.length<=200))throw Error('Invalid server template catalog.')
+      const target=planets.find(p=>p.toLowerCase()===grant.planet)!
+      reset(bytes,engines[grant.engine]+' · '+grant.host,target)
+      link({grant,revision:result.revision,templates:result.templates,saved:bytes})
+      if(target!==planet)mount([])
+      return {revision:result.revision,count:result.objects!.length,planet:target,templates:result.templates}
+    }finally{report('')}
+  }
+  async function saveServer(agent:boolean,expected?:string){
+    if(!attached||!linked||!grant||grant.planet!==planet.toLowerCase())throw Error('Load this server layer first.')
+    if(expected!==linked.revision)throw Error('Review the current server revision first.')
+    if(roots.size>500)throw Error('The live layer supports up to 500 props.')
+    const objects:LiveProp[]=rows.map(([id,{asset,position,q,bytes}])=>{
+      if(bytes.length!==84||!linked.templates.includes(asset))throw Error('Only approved, standalone server props can be saved.')
+      return {id,asset,position:position.toArray(),q:[q.w,q.x,-q.y,-q.z]}
+    })
+    report('Waiting for server acknowledgement…');fail('')
+    try{
+      const result=await server.call('save',agent,{objects,revision:linked.revision})
+      if(result.count!==objects.length)throw Error('Unexpected acknowledgement. Reload this layer.')
+      link({...linked,revision:result.revision,saved:data})
+      return {count:result.count,revision:result.revision}
+    }finally{report('')}
   }
   async function open(list:File[],target=planet){
     if(!list.length)return
@@ -219,8 +266,17 @@ export default function WorldBuilder(){
     return ()=>window.removeEventListener('keydown',shortcut)
   })
   useWorkspace(async({tool,args})=>{
-    if(tool==='get_scene')return {workspace:'world',terrain:!!terrain,terrainMode,planet,source,busy,error,objects:roots.size,view,selected,
-      actions:['get_terrain','sample_height','sculpt_terrain','paint_texture','set_water_level','export_terrain','search_world','inspect_hierarchy','select_object','move_object','rotate_object','duplicate_object','delete_object','place_template','set_radius','undo','redo','export_scene']}
+    if(tool==='server_status')return serverStatus
+    if(tool==='connect_server'&&!busy)return beginPair()
+    if(tool==='disconnect_server'&&!busy){
+      if(grant&&!grant.agents)throw Error('Agent access is disabled.')
+      server.disconnect();return {disconnected:true}
+    }
+    if(locked)throw Error('Agent access to this private layer is disabled.')
+    if(tool==='load_server'&&!busy)return loadServer(true,args.replace===true)
+    if(tool==='save_server'&&!busy)return saveServer(true,String(args.revision))
+    if(tool==='get_scene')return {workspace:'world',server:serverStatus,terrain:!!terrain,terrainMode,planet,source,busy,error,objects:roots.size,view,selected,
+      actions:['server_status','connect_server','load_server','save_server','disconnect_server','get_terrain','sample_height','sculpt_terrain','paint_texture','set_water_level','export_terrain','search_world','inspect_hierarchy','select_object','move_object','rotate_object','duplicate_object','delete_object','place_template','set_radius','undo','redo','export_scene']}
     if(busy)throw Error('Wait until loading completes.')
     if(['get_terrain','sample_height','sculpt_terrain','paint_texture','set_water_level','export_terrain'].includes(tool)){
       if(!surface||!terrain)throw Error('Open a .trn file or matching TRE archives in World Builder.')
@@ -264,7 +320,7 @@ export default function WorldBuilder(){
       return edit(tool,id,(args.position??args.rotation??args.radius) as Triple|number)
     throw Error('Open a 3D region to use regional tools.')
   },!region)
-  if(region)return <SceneBuilder world={{planet,files,terrain,data:blank?undefined:data,east:Math.round(view.east),north:Math.round(view.north),
+  if(region)return <SceneBuilder world={{planet,files,terrain,agentLocked:locked,data:blank?undefined:data,east:Math.round(view.east),north:Math.round(view.north),
     back:bytes=>{if(bytes)commit(bytes);enter(false)}}}/>
   return <main className="world-desk">
     <section className="world-bar">
@@ -283,9 +339,33 @@ export default function WorldBuilder(){
       <span className="spacer"/>
       <button disabled={!!busy||blank} onClick={()=>void download('snapshot').catch(e=>fail(String(e)))}><Download/>Save .ws</button>
       <button disabled={!!busy||(blank&&!terrain)} onClick={()=>void download('tre').catch(e=>fail(String(e)))}>Export TRE</button>
+      <button aria-pressed={serverPanel} onClick={()=>panel(!serverPanel)}>{grant?'Verified server':'Live server'}</button>
       <button disabled={!terrain||!!busy} aria-pressed={terrainMode} onClick={()=>showTerrain(!terrainMode)}>Terrain</button>
       <button className="accent" disabled={!!busy} onClick={()=>enter(true)}><Box/>3D region</button>
     </section>
+    {serverPanel&&<section className="world-bar server-panel">
+      {grant?<><strong>{engines[grant.engine]} · {grant.host}</strong>
+        <small>{grant.planet} · {grant.write?'Read/write':'Read only'} · Agents {grant.agents?'enabled':'off'} · Expires {new Date(grant.expires).toLocaleTimeString()}</small>
+        <button disabled={!!busy} onClick={()=>{
+          if((past.length||roots.size||terrain)&&!confirm('Replace the open world with the verified server layer?'))return
+          void loadServer(false,true).catch(e=>fail(String(e)))
+        }}>{attached?'Reload objects':'Load server objects'}</button>
+        <button className="accent" disabled={!!busy||!attached||!grant.write||linked?.saved===data} onClick={()=>{
+          if(confirm('Replace the private layer on '+grant.host+' with '+roots.size+' objects?'))
+            void saveServer(false,linked?.revision).catch(e=>fail(String(e)))
+        }}>Save to server</button>
+        {attached&&<small>{linked?.saved===data?'In sync':'Local edits'} · {linked?.revision.slice(0,8)}</small>}
+      </>:server.connecting?<><strong>Waiting for server operator</strong>
+        {server.code&&<><code>{server.code}</code><button onClick={()=>void navigator.clipboard.writeText(server.code).catch(()=>fail('Copy the code manually.'))}>Copy code</button></>}
+        <small>Enter this code in the approved server console within three minutes.</small></>:<>
+        <strong>Private development realms</strong>
+        <small>Core3 · SWG Source · Bevy. Requires a registered operator and running Studio add-on.</small>
+        <button className="accent" disabled={!!busy} onClick={()=>attempt(beginPair)}>Request pairing</button>
+        {server.error&&<span role="alert">{server.error}</span>}
+      </>}
+      <a href="https://github.com/SWG-Studio/swg.studio/blob/live/docs/private-worlds.md" target="_blank" rel="noreferrer">Operator guide ↗</a>
+      {(server.connecting||grant)&&<button disabled={!!busy} onClick={()=>server.disconnect()}>{grant?'Disconnect':'Cancel'}</button>}
+    </section>}
     {terrainMode&&surface&&terrain?<TerrainPanel key={planet+source} terrain={surface} bytes={terrain} sample={sample} view={view}
       update={update} exit={()=>showTerrain(false)} change={fn=>attempt(()=>editTerrain(fn()))}
       download={format=>void download(format).catch(e=>fail(String(e)))}/>:<div className="world-layout" inert={!!busy}>
@@ -340,7 +420,7 @@ export default function WorldBuilder(){
               values[i]=n
               attempt(()=>edit(key==='position'?'move_object':'rotate_object',selection,values))
             }))}</div></section>)}
-          {field('Visibility radius (m)',selected.radius,n=>attempt(()=>edit('set_radius',selection,n)))}
+          {!linked&&field('Visibility radius (m)',selected.radius,n=>attempt(()=>edit('set_radius',selection,n)))}
           <small>Portal CRC {selected.portalCRC}</small>
           <div className="world-row">
             <button onClick={()=>attempt(()=>edit('duplicate_object'))}><Copy/>Duplicate</button>
@@ -349,7 +429,10 @@ export default function WorldBuilder(){
           <button onClick={()=>setTemplate(selected.asset)}>Use this template</button>
         </>:<p>Select an object on the map or in the list to edit its transform and visibility. Drag the selected point to move it.</p>}
         <h2>Place object</h2>
-        <input list="world-templates" aria-label="Shared template" value={template} placeholder="object/…/shared_….iff" onChange={e=>setTemplate(e.target.value)}/>
+        {linked?<select aria-label="Approved template" value={template} onChange={e=>setTemplate(e.target.value)}>
+          <option value="">Choose an approved prop</option>
+          {linked.templates.map(path=><option key={path} value={path}>{path}</option>)}
+        </select>:<input list="world-templates"  aria-label="Shared template" value={template} placeholder="object/…/shared_….iff" onChange={e=>setTemplate(e.target.value)}/>}
         <datalist id="world-templates">{Array.from(new Set(rows.map(([,o])=>o.asset))).map(n=><option key={n} value={n}/>)}</datalist>
         <button disabled={!template||!!busy} onClick={()=>attempt(()=>add(template,[view.east,0,view.north]))}><Plus/>Place at center</button>
         <small>New objects start at height 0. Use the 3D region to snap to terrain.</small>

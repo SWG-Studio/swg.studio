@@ -52,7 +52,7 @@ function prop(id:number){
   return group
 }
 
-export type WorldRegion={planet:string,east:number,north:number,data?:Uint8Array,terrain?:Uint8Array,files:File[],
+export type WorldRegion={agentLocked?:boolean,planet:string,east:number,north:number,data?:Uint8Array,terrain?:Uint8Array,files:File[],
   back:(data?:Uint8Array)=>void}
 export default function SceneBuilder({world}:{world?:WorldRegion}){
   const [planet,choose]=useState(world?.planet??'Tatooine'),[point,locate]=useState([world?.east??3470,world?.north??-4884])
@@ -580,6 +580,7 @@ export default function SceneBuilder({world}:{world?:WorldRegion}){
     }catch(e){fail(String(e))}
   }
   useWorkspace(async({tool,args})=>{
+    if(world?.agentLocked)throw Error('Agent access to this private layer is disabled.')
     if(tool==='get_scene')return {
       workspace:world?'World Builder · 3D region':'Editable sandbox',planet,planets,target:point,busy,error,profile:archives?.policy,catalogStatus,
       region:region&&{east:region.east,north:region.north,snapshotObjects:region.count,removedSnapshotIds:removed},

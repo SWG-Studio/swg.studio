@@ -58,3 +58,7 @@ docker stop swg-studio-local
 For a different host port, change the first `8080` in the Docker mapping, set `SWG_CONTAINER_PORT` to the same value for Playwright and update the health URL. The container still listens on port 8080.
 
 The [web container workflow](../.github/workflows/web.yml) repeats the build, health check and browser tests for relevant pull requests or a manual GitHub Actions run. It uses the public test fixture and has no deployment credentials.
+
+## Optional private servers
+
+Leave `SWG_WORLD_TRUST` unset to disable server pairing. Follow the [operator verification guide](private-worlds.md) before setting this runtime variable. Use the same Studio container and HTTPS World Builder hostname. Forward WebSocket upgrades for `/live/world` and overwrite the forwarded protocol at your TLS proxy. Keep both peers on one container. The registry contains public keys only. Keep all companion keys and game data on the private realm.
