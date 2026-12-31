@@ -4,6 +4,8 @@ import {randomBytes,generateKeyPairSync,createPublicKey,sign} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
+import {request as http} from 'node:http'
+import {request as https} from 'node:https'
 import {WebSocket} from 'ws'
 import {privateProfile} from '../../agent/world.mjs'
 
@@ -43,7 +45,17 @@ export function layer(folder,config){
   async function atomic(name,text){
     const temp=file(name+'.'+nonce())
     await writeFile(temp,text,{flag:'wx',mode:0o600})
-    await rename(temp,file(name))
+    // Windows can temporarily block replacement while the engine reads the old file.
+    for(let attempt=0;;attempt++){
+      try{await rename(temp,file(name));return}
+      catch(error){
+        if(process.platform!=='win32'||attempt>=6||!['EPERM','EACCES','EBUSY'].includes(error.code)){
+          await unlink(temp).catch(()=>{})
+          throw error
+        }
+        await delay(25)
+      }
+    }
   }
   const prefix=config.engine+' '+config.planet+' '
   function encode(rev,objects){
@@ -95,6 +107,49 @@ export function layer(folder,config){
   return {transact,encode}
 }
 
+async function requestEnrollment(url,info,privateKey){
+  const {host,engine,planet,key}=info,at=Date.now()
+  const payload=JSON.stringify(['swgs-request-v1',url.origin,host,engine,planet,key,at])
+  const signature=sign(null,Buffer.from(payload),privateKey).toString('base64')
+  const body=JSON.stringify({...info,at,signature})
+  // Native requests never follow redirects. Keep the signed origin and Host
+  // identical even on systems where world.localhost does not resolve.
+  const send=url.protocol==='https:'?https:http
+  let response
+  try{
+    response=await new Promise((resolve,reject)=>{
+      const req=send({
+        hostname:url.hostname==='world.localhost'?'127.0.0.1':url.hostname,
+        port:url.port,method:'POST',path:'/live/world-request',signal:AbortSignal.timeout(10000),
+        headers:{Host:url.host,'Content-Type':'application/json','Content-Length':Buffer.byteLength(body)}
+      },resolve)
+      req.once('error',reject)
+      req.end(body)
+    })
+  }catch{throw Error('Unable to reach the configured Studio. Check the origin and TLS settings.')}
+  const status=response.statusCode
+  if(status<200||status>=300){
+    response.destroy()
+    throw Error('Studio declined enrollment (HTTP '+status+'). Check with the Studio administrator.')
+  }
+  let result
+  try{
+    let text=''
+    for await(const chunk of response){
+      text+=chunk
+      if(text.length>4096)throw Error()
+    }
+    result=JSON.parse(text)
+  }catch{throw Error('Invalid enrollment response from Studio.')}
+  const {id,dnsName,dnsValue,expires}=result??{}
+  demand(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id)&&dnsName==='_swgs.'+host&&
+    typeof dnsValue==='string'&&/^swgs=[a-f0-9]{64}$/.test(dnsValue)&&
+    Number.isSafeInteger(expires)&&expires>Date.now()&&expires<=8640000000000000,'Invalid enrollment challenge from Studio.')
+  console.log('Request',id,'is pending administrator approval.')
+  console.log('Publish a DNS TXT record at',dnsName,'with value',dnsValue)
+  console.log('Ask the administrator to verify it before',new Date(expires).toISOString())
+}
+
 async function run(){
   const [action,engine,host,planet]=process.argv.slice(2)
   const folder=resolve('studio-world')
@@ -106,7 +161,7 @@ async function run(){
     await writeFile(file('identity.pem'),privateKey.export({format:'pem',type:'pkcs8'}),{mode:0o600,flag:'wx'})
     await writeFile(file('config.json'),JSON.stringify({engine,host,planet,studio:'',templates:{}},null,2),{flag:'wx'})
     await writeFile(file('objects.txt'),engine+' '+planet+' '+nonce()+'\n',{flag:'wx'})
-    console.log('Configure studio-world/config.json, then run the enrollment command. Keep identity.pem private.')
+    console.log('Configure studio-world/config.json, then run request for dashboard approval or enrollment for offline review. Keep identity.pem private.')
     return
   }
   const config=JSON.parse(await readFile(file('config.json'),'utf8'))
@@ -118,13 +173,16 @@ async function run(){
     console.log(JSON.stringify(info,null,2))
     return
   }
-  demand(action==='pair','Use init, enrollment or pair.')
+  demand(action==='pair'||action==='request','Use init, request, enrollment or pair.')
   const url=new URL(config.studio)
   demand(url.hostname.startsWith('world.')&&!url.username&&!url.password&&url.pathname==='/'&&!url.search&&!url.hash&&
     (url.protocol==='https:'&&url.hostname!=='world.localhost'||url.hostname==='world.localhost'&&url.protocol==='http:'),'Configure a trusted HTTPS World Builder origin.')
+  if(action==='request')return requestEnrollment(url,info,privateKey)
   url.protocol=url.protocol==='http:'?'ws:':'wss:'
   url.pathname='/live/world'
   const write=process.argv.includes('--write'),agents=process.argv.includes('--agents')
+  const editor=process.argv.find(arg=>arg.startsWith('--editor='))?.slice(9)
+  demand(editor===undefined||/^[a-zA-Z0-9_.-]{1,24}$/.test(editor),'Use --editor=alias with a short non-secret editor name.')
   console.log('Pairing',info.host,info.engine,info.planet,'with',url.host,write?'READ/WRITE':'READ ONLY',agents?'AGENTS ENABLED':'NO AGENTS')
   const {createInterface}=await import('node:readline/promises')
   const prompt=createInterface({input:process.stdin,output:process.stdout})
@@ -142,9 +200,9 @@ async function run(){
       if(stage==='new'&&msg.type==='challenge'){
         stage='verifying'
         await controller.transact({type:'load'})
-        const payload=JSON.stringify(['swgs-world-v1',msg.challenge,code,info.host,info.engine,info.planet,write,agents])
+        const payload=JSON.stringify(['swgs-world-v1',msg.challenge,code,info.host,info.engine,info.planet,write,agents,...(editor?[editor]:[])])
         const signature=sign(null,Buffer.from(payload),privateKey).toString('base64')
-        ws.send(JSON.stringify({...info,code,write,agents,signature}))
+        ws.send(JSON.stringify({...info,code,write,agents,editor,signature}))
         stage='pending'
       }else if(stage==='pending'&&msg.type==='ready'){
         stage='ready'

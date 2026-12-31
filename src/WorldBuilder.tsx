@@ -13,6 +13,7 @@ import {form,chunk,ints} from './swg'
 import {buildTre,readTre,treFile} from './tre'
 import {useWorkspace} from './workspaceBridge'
 import {engines,liveSnapshot,useWorldServer,type LiveProp} from './worldServer'
+import {studioUrl} from './links'
 import './world.css'
 
 type Frame={data:Uint8Array,selection?:number,terrain?:Uint8Array,terrainChanged?:boolean}
@@ -91,11 +92,12 @@ export default function WorldBuilder(){
     history([...past.slice(-Math.min(29,Math.floor(64000000/(bytes.length+(trn?.length??0))))),frame])
     redo([]);setFrame({data:bytes,selection:id,terrain:trn,terrainChanged});fail('')
   }
-  function step(forward:boolean){
+  function step(forward:boolean,agent=false){
     const stack=forward?future:past,last=stack.at(-1)
     if(!last)throw Error('No more edits.')
     if(forward){history([...past,frame]);redo(stack.slice(0,-1))}
     else{redo([...future,frame]);history(stack.slice(0,-1))}
+    if(attached)server.draft(forward?'redo':'undo',agent,last.data)
     setFrame(last)
     return {selection:last.selection===undefined?null:'ws-'+last.selection}
   }
@@ -106,7 +108,7 @@ export default function WorldBuilder(){
     if(root&&focus)update({east:root.position.x,north:root.position.z,zoom:Math.max(16,view.zoom)})
     return root?describe(id!,root):null
   }
-  function edit(action:string,id=selection,value?:Triple|number){
+  function edit(action:string,id=selection,value?:Triple|number,agent=false){
     if(id===undefined||!roots.has(id))throw Error('Select an object first.')
     const doc=snapshot(data),o=doc.roots.get(id)!
     let next:number|undefined=id
@@ -123,9 +125,10 @@ export default function WorldBuilder(){
     }
     const bytes=doc.finish()
     commit(bytes,next)
+    if(attached)server.draft(action,agent,bytes)
     return next===undefined?{deleted:'ws-'+id}:describe(next,snapshot(bytes).roots.get(next)!)
   }
-  function add(asset:string,position:Triple){
+  function add(asset:string,position:Triple,agent=false){
     if(linked&&!linked.templates.includes(asset))throw Error('Choose a template approved by the server.')
     if(!/^object\/(?:[\w-]+\/)+shared_[\w.-]+\.iff$/.test(asset)||asset.length>240||asset.includes('..'))
       throw Error('Use a shared template path such as object/static/item/shared_item_tool_radio.iff.')
@@ -133,6 +136,7 @@ export default function WorldBuilder(){
     const doc=snapshot(data),key=doc.add(asset,new T.Quaternion(),new T.Vector3(...position))
     const bytes=doc.finish()
     commit(bytes,key)
+    if(attached)server.draft('place_template',agent,bytes)
     return describe(key,snapshot(bytes).roots.get(key)!)
   }
   function reset(bytes:Uint8Array,name:string,target:string){
@@ -313,15 +317,21 @@ export default function WorldBuilder(){
     }
     const id=args.id===undefined?selection:Number(String(args.id).replace(/^ws-/,''))
     if(tool==='select_object')return {selected:select(args.id===undefined?undefined:id,true)}
-    if(tool==='undo'||tool==='redo')return step(tool==='redo')
+    if(tool==='undo'||tool==='redo')return step(tool==='redo',true)
     if(tool==='export_scene')return download(String(args.format))
-    if(tool==='place_template')return add(String(args.path),args.position as Triple)
+    if(tool==='place_template')return add(String(args.path),args.position as Triple,true)
     if(['move_object','rotate_object','duplicate_object','delete_object','set_radius'].includes(tool))
-      return edit(tool,id,(args.position??args.rotation??args.radius) as Triple|number)
+      return edit(tool,id,(args.position??args.rotation??args.radius) as Triple|number,true)
     throw Error('Open a 3D region to use regional tools.')
   },!region)
   if(region)return <SceneBuilder world={{planet,files,terrain,agentLocked:locked,data:blank?undefined:data,east:Math.round(view.east),north:Math.round(view.north),
-    back:bytes=>{if(bytes)commit(bytes);enter(false)}}}/>
+    back:bytes=>{
+      if(bytes){
+        commit(bytes)
+        if(attached)server.draft('region',false,bytes)
+      }
+      enter(false)
+    }}}/>
   return <main className="world-desk">
     <section className="world-bar">
       <h1><Layers size={19}/> World Builder</h1>
@@ -344,6 +354,7 @@ export default function WorldBuilder(){
       <button className="accent" disabled={!!busy} onClick={()=>enter(true)}><Box/>3D region</button>
     </section>
     {serverPanel&&<section className="world-bar server-panel">
+      {grant?.auditing&&<small>Server activity and layer edits are logged.</small>}
       {grant?<><strong>{engines[grant.engine]} · {grant.host}</strong>
         <small>{grant.planet} · {grant.write?'Read/write':'Read only'} · Agents {grant.agents?'enabled':'off'} · Expires {new Date(grant.expires).toLocaleTimeString()}</small>
         <button disabled={!!busy} onClick={()=>{
@@ -364,6 +375,7 @@ export default function WorldBuilder(){
         {server.error&&<span role="alert">{server.error}</span>}
       </>}
       <a href="https://github.com/SWG-Studio/swg.studio/blob/live/docs/private-worlds.md" target="_blank" rel="noreferrer">Operator guide ↗</a>
+      <a href={studioUrl('admin')} target="_blank" rel="noreferrer">Server admin ↗</a>
       {(server.connecting||grant)&&<button disabled={!!busy} onClick={()=>server.disconnect()}>{grant?'Disconnect':'Cancel'}</button>}
     </section>}
     {terrainMode&&surface&&terrain?<TerrainPanel key={planet+source} terrain={surface} bytes={terrain} sample={sample} view={view}

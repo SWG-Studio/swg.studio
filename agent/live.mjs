@@ -1,4 +1,5 @@
 import {createWorldRelay} from './world.mjs'
+import {createWorldAdmin} from './worldAdmin.mjs'
 // Live sessions. Several editors share one scene through a link, https://<studio>/live/<key>.
 // People open the link in a browser. Agents use the same link the way they use a private one:
 //   GET  <link>          the studio for a browser, a short guide for an agent
@@ -121,7 +122,8 @@ class Member {
  * upgrade handler for the WebSocket. Both return false for requests that aren't theirs.
  */
 export function createLive() {
-  const world=createWorldRelay()
+  const administration=createWorldAdmin()
+  const world=createWorldRelay(process.env.SWG_WORLD_TRUST,administration.registry)
   const sessions = new Map()
   const ended = new Map()
   const sockets = new WebSocketServer({ noServer: true, maxPayload: limits.message, perMessageDeflate: { threshold: 4096 } })
@@ -347,8 +349,13 @@ export function createLive() {
   }, 10000).unref()
   setInterval(() => { for (const session of sessions.values()) session.send({ type: 'beat' }) }, limits.beat).unref()
 
-  return Object.assign(relay, {
+  const route=(request,response)=>administration.http(request,response)||relay(request,response)
+  return Object.assign(route, relay, {
     upgrade(request, socket, head) {
+      if(request.url==='/live/world'&&!administration.allowsWorld(request)){
+        socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
+        return true
+      }
       if (world(request,socket,head)) return true
       if (new URL(request.url, 'http://studio').pathname !== '/live/socket') return false
       const { origin, host } = request.headers

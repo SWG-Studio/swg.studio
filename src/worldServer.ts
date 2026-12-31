@@ -5,7 +5,7 @@ import {snapshot} from './sceneExport'
 import {planets,type Triple} from './sceneProject'
 
 export type LiveProp={id:number,asset:string,position:Triple,q:[number,number,number,number]}
-type Grant={host:string,engine:'core3'|'source'|'bevy',planet:string,write:boolean,agents:boolean,expires:number}
+type Grant={host:string,engine:'core3'|'source'|'bevy',planet:string,write:boolean,agents:boolean,expires:number,auditing:boolean}
 type Result={revision:string,objects?:LiveProp[],templates?:string[],count?:number}
 type Request={id:number,accept:(result:Result)=>void,reject:(error:Error)=>void,timer:number}
 export const engines={core3:'Core3',source:'SWG Source',bevy:'Bevy'}
@@ -56,7 +56,7 @@ export function useWorldServer(){
         if(msg.type==='verified'){
           const {host,engine,planet,write,agents,expires}=msg
           if(!Object.hasOwn(engines,engine)||!planets.some(p=>p.toLowerCase()===planet))throw Error()
-          setGrant({host,engine,planet,write,agents,expires});setCode('');setConnecting(false)
+          setGrant({host,engine,planet,write,agents,expires,auditing:msg.auditing===true});setCode('');setConnecting(false)
           return
         }
         const pending=request.current
@@ -82,5 +82,15 @@ export function useWorldServer(){
       ws.send(JSON.stringify({type,id,agent,...payload}))
     })
   }
-  return {grant,code,error,connecting,connect,disconnect,call}
+  function draft(action:string,agent:boolean,bytes:Uint8Array){
+    const ws=socket.current
+    if(!grant?.auditing||!ws||ws.readyState!==1)return
+    const {roots}=snapshot(bytes)
+    if(roots.size>500)return
+    const objects:LiveProp[]=Array.from(roots,([id,{asset,position,q}])=>({
+      id,asset,position:position.toArray(),q:[q.w,q.x,-q.y,-q.z]
+    }))
+    ws.send(JSON.stringify({type:'edit',agent,action,objects}))
+  }
+  return {grant,code,error,connecting,connect,disconnect,call,draft}
 }

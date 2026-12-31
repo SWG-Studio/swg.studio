@@ -9,6 +9,7 @@ on:
       - Dockerfile
       - deploy/**
       - tools/npc/**
+      - tools/world/**
       - agent/**
       - src/**
       - branding/**
@@ -56,6 +57,10 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Check the offline adapter without game files
         run: node --test tools/npc/swgweb.test.mjs tools/npc/swg-agent.test.mjs
+      - name: Check the private server dashboard and revocation
+        run: |
+          node --test tools/world/*.test.mjs
+          SWG_CHECK_ADMIN=1 node tools/world/check.mjs swg-studio:verify
       - name: Run browser tests against the container
         run: npx playwright test --config deploy/playwright.config.ts
       - name: Check Docker health after browser tests

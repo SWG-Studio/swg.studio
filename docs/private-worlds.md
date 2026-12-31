@@ -34,7 +34,42 @@ Install one add-on per working directory. Run both processes against the same lo
 
 Start the engine. The add-on maintains a separate layer of at most 500 approved props. It recreates the layer when the revision changes, so runtime entity IDs may change. Stable Studio IDs live in `objects.txt`. Do not use props with scripts, inventories or persistent side effects. The editor reads the layer file after the game acknowledges its revision. It does not enumerate the game database, track runtime physics changes or edit existing player objects. Test your fork and inspect the result in a private client before relying on it.
 
-## Verify and enroll
+## Deploy the admin dashboard
+
+Use the same container as World Builder. Open the dashboard on its own hostname, for example [admin.swg.studio](https://admin.swg.studio). There is also a **Server admin** link in World Builder → Live server. The administrator page has no agent controls. A World Builder pairing or agent invite gives no administrative access.
+
+1. Generate a separate high-entropy token for each administrator on a trusted workstation. From the checkout run `node tools/world/admin-token.mjs alex`. Move the token from the indicated private file into a password manager and remove the file when done. Keep the plaintext token off the relay, out of logs and out of all build variables.
+2. Configure the following runtime variables. The generator prints the JSON for the second variable. Combine the entries for all administrators into one JSON object with distinct names and digests. To replace or remove credentials, change this variable and restart the relay.
+
+| Variable | Value |
+| --- | --- |
+| `SWG_ADMIN_ORIGIN` | Exact origin such as `https://admin.swg.studio` without a trailing slash. The world host uses the same domain and port with the first label changed to `world`. |
+| `SWG_WORLD_ADMINS` | JSON object mapping each administrator's name to their 64-character lowercase SHA-256 token digest. |
+| `SWG_WORLD_DB` | Optional absolute SQLite file path. The Docker default is `/var/lib/swg-studio/servers.sqlite`. |
+
+3. Mount a **persistent volume** at `/var/lib/swg-studio` writable by UID 101. For a local Node deployment, choose a private directory outside the site and give it only to the relay account. Use one relay process per database. Stop the old instance before starting the new one. Back up the directory while stopped or use a SQLite-aware backup. Monitor disk space. Audit records include object paths and transforms and have no automatic deletion.
+4. Route both hostnames to the container, preserving Host and overwriting the forwarded protocol at the HTTPS proxy. Restrict the admin hostname to trusted networks when possible. Suppress authorization headers and request bodies in logs. The dashboard requires the exact configured browser origin and token. Local testing supports `http://admin.localhost:8080` alongside `http://world.localhost:8080`.
+5. On initial database creation only, Studio imports valid existing `SWG_WORLD_TRUST` grants. After confirming migration, **remove that variable** so losing the database or disabling dashboard mode cannot reintroduce old grants. A normal restart keeps revocations and audit history.
+
+## Review a request
+
+Run `node /path/to/studio/tools/world/server.mjs request` on the private game server. This submits a signed request to the configured World Builder and prints a DNS TXT challenge. Publish it for verification. For offline submission, the operator can instead share the public JSON from `enrollment` with an administrator who selects **Import request** and returns the challenge.
+
+1. Sign in with your personal token. Open **Requests → Review**. Compare the hostname, engine, planet and public key with the operator through a separate, trusted channel. Require evidence of an isolated test realm. Reject known communities and aliases, including Legends, Restoration, CUEmu, SWGEmu and SWGNFS. DNS control alone cannot establish private use.
+2. Keep read-only access unless writes are necessary. Approve agent access separately. Confirm the deployment is private and select **Verify DNS and approve**. The relay checks the live TXT record for that request. Requests expire in 48 hours and approved grants in seven days. Remove the TXT record after approval. For a denial, select **Deny** and enter the reason.
+3. In **Verified servers**, open **Details** to inspect or change write and agent permissions. Changing access ends the current session and preserves the original expiry. **Revoke** ends access entirely. Both actions require a reason. A save already sent to the game may still finish. Check the layer directly for uncertain outcomes. Sign out when finished.
+
+## Inspect changes
+
+Open **Audit log** or select **Details → View audit log** on a server. Filter by exact hostname or actor and open an entry for timestamps, revisions and before/after values for each affected object. Administrator actions use the configured name. Operator submissions use a public key fingerprint. World Builder identifies user and agent activity by session ID and the editor's reported action path. These labels do not authenticate individual people or agent models.
+
+For easier attribution, the operator can run `pair --editor=alex` with a short, non-secret editor alias. The companion signs that label along with the session permissions. Agent actions share the editor label and session ID but have a separate actor category.
+
+The relay records requests and outcomes separately. Only `save.completed` confirms the companion acknowledged a new revision. A request without a final outcome requires checking the server. Drafts describe supported prop edits on a connected map, including applied 3D region changes as a batch. Unsaved local projects, offline edits, previews and unrelated game activity stay outside this log. A modified client could mislabel or omit draft activity. The relay computes actual save differences against the loaded layer. Protect the database from changes by anyone with local file access.
+
+## Legacy enrollment without a dashboard
+
+When the dashboard variables are absent, the following environment-only workflow still works. It has no persistent audit history or dashboard revocation.
 
 1. The operator runs `node /path/to/studio/tools/world/server.mjs enrollment` and shares **only the JSON output** as `request.json` with the Studio administrator.
 2. The administrator independently checks the operator, deployment and hostname. Require evidence of an isolated test server. Reject existing communities and aliases, including Legends, Restoration, CUEmu, SWGEmu and SWGNFS. Domain control alone does not establish private use. Never enroll an unknown requester.

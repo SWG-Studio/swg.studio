@@ -1,0 +1,130 @@
+.server-admin{
+  --mint:#49ecd5;--cream:#ffe8c2;--faint:#a3b5cb;--line:#27394f;
+  min-height:100vh;overflow-wrap:anywhere;color-scheme:dark;color:#e1ebf6;
+  background:radial-gradient(ellipse at 50% 24%,#16324e62,transparent 66%),url('./stars.svg'),#070e1c;
+  font:14px/1.5 'Inter Variable',sans-serif
+}
+.server-admin *{box-sizing:border-box}
+.server-admin .sa-width{width:min(1160px,92%);margin:auto}
+.server-admin svg{width:17px;height:17px;flex-shrink:0}
+.server-admin :where(button,a,.sa-actions,.sa-head,.sa-tabs,.sa-top>.sa-width,.sa-filter,.sa-pages,.sa-brand),
+.server-admin label:has(input[type=checkbox]){
+  display:flex;align-items:center;gap:9px
+}
+.server-admin a{color:var(--faint);text-decoration:none;font-weight:550}
+.server-admin :is(button,select,input,textarea){
+  border-radius:8px;border:1px solid #344b66;font:inherit;background:#081221;color:#e1ebf6;min-height:40px;padding:9px 13px
+}
+.server-admin :is(button,select){
+  cursor:pointer;background:#122137;font-size:13px;font-weight:620;justify-content:center
+}
+.server-admin :is(select,textarea,input){max-width:100%}
+.server-admin :is(button,a,summary):hover:not(:disabled){color:var(--mint);border-color:var(--mint)}
+.server-admin :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.server-admin button:disabled{opacity:.6;cursor:wait}
+.server-admin button.sa-primary{background:var(--mint);color:#071a25;border-color:transparent}
+.server-admin button.sa-primary:hover:not(:disabled){background:#99ffeb;color:#071a25}
+.server-admin button.sa-danger{color:#ffae9c;background:#351f2a;border-color:#623543}
+.server-admin button.sa-danger:hover:not(:disabled){border-color:#ffae9c;color:#ffd6c6}
+.server-admin :is(h1,h2,h3,strong){color:var(--cream);font-weight:680;text-align:left;margin:0;letter-spacing:-.025em}
+.server-admin h1{font-size:clamp(24px,3.4vw,36px);line-height:1.2;letter-spacing:-.04em}
+.server-admin h2{font-size:20px}
+.server-admin h3{font-size:16px;margin:20px 0 6px}
+.server-admin p{color:var(--faint);margin:6px 0 18px;line-height:1.6}
+.server-admin small{font-size:12px;color:var(--faint);display:block;margin:4px 0 0}
+.server-admin label{color:#e1ebf6;font-size:13px;font-weight:570;display:block}
+.server-admin .sa-kicker{font:600 12px monospace;letter-spacing:2px;text-transform:uppercase;color:var(--mint);margin-bottom:9px}
+.server-admin .sa-input{position:relative;flex:1;min-width:0}
+.server-admin .sa-input input{width:100%;padding-left:40px}
+.server-admin .sa-input svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--faint)}
+.server-admin :is(input,textarea)::placeholder{color:#859bb5}
+.server-admin .sa-top{border-bottom:1px solid var(--line);background:#080f1dec}
+.sa-top .sa-width{min-height:72px;padding:10px 0;flex-wrap:wrap}
+.server-admin .sa-top .sa-width{gap:24px}
+.server-admin .sa-brand{color:var(--cream);font-size:19px;letter-spacing:-.04em;font-weight:750;margin-right:auto}
+.sa-brand img{width:40px}
+.sa-account{padding-left:24px;border-left:1px solid #334961;color:var(--faint)}
+.sa-login{display:grid;place-items:center;min-height:calc(100svh - 74px);margin:auto;width:92%;padding:42px 0 8vh}
+.sa-login form,.sa-list,.server-admin dialog{
+  box-shadow:0 24px 90px #0003;border:1px solid var(--line);border-radius:16px;
+  background:linear-gradient(120deg,#101f32f5,#0b1423f5 85%)
+}
+.sa-login form{padding:clamp(23px,5vw,40px);width:min(100%,440px);text-align:center;border-top-color:#477071}
+.sa-login img{width:92px;margin-bottom:22px}
+.server-admin .sa-login h1{text-align:center;font-size:clamp(23px,4.2vw,29px)}
+.sa-login p{max-width:320px;margin-inline:auto}
+.sa-login label{text-align:left;margin:28px 0 7px}
+.sa-login .sa-primary{margin-top:16px;width:100%}
+.server-admin .sa-login :is(button,input){min-height:46px;font-size:15px}
+.server-admin main.sa-width{padding:48px 0}
+.server-admin .sa-head{justify-content:space-between;gap:18px;flex-wrap:wrap}
+.server-admin .sa-tabs{gap:24px;border-bottom:1px solid var(--line);margin:32px 0 22px}
+.server-admin .sa-tabs button{
+  padding:12px 1px;min-height:49px;background:none;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--faint)
+}
+.server-admin .sa-tabs [aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+.sa-tabs span{font-size:12px;border-radius:6px;background:#1b2c44;color:#ceddea;padding:1px 7px}
+.server-admin .sa-filter,.server-admin .sa-pages{justify-content:space-between;padding:18px 22px;flex-wrap:wrap}
+.sa-filter .sa-input{max-width:385px}
+.server-admin .sa-filter .sa-input+select{margin-left:auto}
+.server-admin .sa-empty{text-align:center;padding:64px 18px}
+.server-admin .sa-empty svg{color:var(--mint);width:36px;height:36px}
+.server-admin .sa-empty h2{text-align:center;margin-top:10px}
+.server-admin .sa-row,.server-admin button.sa-event{
+  display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:center;
+  gap:20px;padding:20px 22px;border:0;border-top:1px solid var(--line);border-radius:0;
+  text-align:left;background:none;width:100%;font-weight:450;font-size:13px
+}
+.server-admin button.sa-event{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) auto}
+.server-admin button.sa-event:hover:not(:disabled){background:#14253a;border-color:var(--line)}
+.server-admin .sa-row strong{font-size:15px;letter-spacing:-.01em}
+.server-admin .sa-actions{flex-wrap:wrap}
+.sa-tag{display:inline-block;color:#8dc3ff;background:#163455;border-radius:5px;padding:3px 8px;font-size:12px;font-weight:600;text-transform:capitalize}
+.sa-tag:is(.verified,.user){color:#74f8de;background:#11383b}
+.sa-tag:is(.pending,.agent){color:#ffc288;background:#422e25}
+.sa-tag.expired{color:#ffa79e;background:#442531}
+.server-admin .sa-error{font-size:14px;color:#ffbcaa;background:#3b212b;border:1px solid #723f47;border-radius:8px;padding:10px 12px;margin:14px 0}
+.server-admin .sa-warning{color:#ffd2a7;background:#392b24;border-left:3px solid #ff893f;padding:10px 13px;margin:14px 0}
+.server-admin [role=status]{color:var(--mint)}
+.server-admin dialog{width:min(95vw,590px);max-height:92svh;padding:24px;color:#dae7f7;background:#0f1c30}
+.server-admin dialog::backdrop{background:#010815c9}
+.server-admin dialog .sa-head{margin-bottom:18px}
+.server-admin dialog .sa-head button{padding:9px}
+.server-admin dialog .sa-actions{justify-content:flex-end;border-top:1px solid var(--line);padding-top:18px;margin-top:22px}
+.server-admin dialog :is(input[type=text],textarea){width:100%;margin-top:6px}
+.server-admin dialog textarea{resize:vertical;font:13px/1.5 monospace}
+.server-admin dialog label:has(input[type=checkbox]){cursor:pointer;padding:5px 0}
+.server-admin input[type=checkbox]{min-height:0;width:17px;height:17px;margin:0;accent-color:var(--mint);flex-shrink:0}
+.sa-copy{margin-top:12px}
+.sa-copy>div{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.sa-copy button{padding:6px;min-width:36px;min-height:36px}
+.server-admin dl{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.server-admin dt{color:var(--faint)}
+.server-admin dd{margin:0}
+.server-admin code{color:#c5f1ff;font-size:13px}
+.server-admin details{border-top:1px solid var(--line);padding:10px 0}
+.server-admin summary{cursor:pointer;color:var(--cream)}
+.sa-diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin-top:8px}
+.sa-diff>div{background:#07111f;padding:8px 14px 14px;border-radius:8px}
+@media(max-width:780px){
+  .sa-top .sa-account,.server-admin .sa-top .sa-width>a:not(.sa-brand){display:none}
+  .server-admin main.sa-width{padding:28px 0}
+  .server-admin .sa-row,.server-admin button.sa-event{grid-template-columns:repeat(2,minmax(0,1fr));padding:15px;gap:14px}
+  .server-admin .sa-filter{padding:14px}
+  .server-admin .sa-filter .sa-input{flex:1 1 100%;max-width:none}
+  .server-admin .sa-filter .sa-input+select{margin-left:0}
+  .server-admin button.sa-event>div:nth-child(3),.server-admin .sa-row>.sa-actions{grid-column:1/-1}
+  .server-admin button.sa-event>svg{display:none}
+  .server-admin .sa-tabs{gap:14px;margin:18px 0}
+  .server-admin .sa-tabs button{gap:5px;font-size:12px}
+  .server-admin .sa-tabs svg{display:none}
+  .sa-tabs span{padding:1px 4px}
+  .server-admin dialog{padding:16px}
+}
+@media(max-width:480px){
+  .server-admin .sa-row,.server-admin button.sa-event{grid-template-columns:1fr;gap:10px}
+  .sa-row small{margin:1px 0}
+  .server-admin .sa-tabs{gap:5px;justify-content:space-between}
+  .server-admin .sa-brand{font-size:17px;gap:6px}
+  .server-admin .sa-top .sa-width{gap:8px}
+}

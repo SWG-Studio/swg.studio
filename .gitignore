@@ -32,3 +32,5 @@ blender/exchange/*.glb
 *.tre
 *.toc
 studio-world/
+*.sqlite
+*.sqlite-*

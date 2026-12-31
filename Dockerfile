@@ -17,6 +17,7 @@ FROM node:24-alpine AS node
 FROM nginxinc/nginx-unprivileged:stable-alpine
 USER root
 RUN apk add --no-cache libstdc++
+RUN mkdir -p /var/lib/swg-studio && chown 101:101 /var/lib/swg-studio && chmod 700 /var/lib/swg-studio
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --chmod=755 deploy/agent.sh /docker-entrypoint.d/50-agent.sh
 COPY --from=build /studio/agent/ /srv/agent/

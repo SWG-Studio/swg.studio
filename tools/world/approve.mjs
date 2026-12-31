@@ -1,4 +1,4 @@
-// Administrator CLI only. No HTTP handler accepts enrollment requests.
+// Legacy administrator CLI for deployments without the persistent dashboard.
 import {readFile} from 'node:fs/promises'
 import {resolveTxt} from 'node:dns/promises'
 import {createHash,randomBytes} from 'node:crypto'

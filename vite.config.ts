@@ -38,7 +38,7 @@ export default defineConfig({
   preview: { proxy: sceneProxy },
   server: {
     proxy: sceneProxy,
-    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**', '**/proof/**'] },
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/*.sqlite*', '**/.git/**', '**/private/**', '**/proof/**'] },
     watch: { ignored: ['**/private/**','**/proof/**','**/release/**'] },
   },
   plugins: [react(), studioPolicy, agentRelay, {

@@ -19,9 +19,13 @@ test('failed game acknowledgement restores the previous revision', {timeout:2000
   const {encode,transact}=layer(dir,{...grant,templates:{[asset]:'object/static/test.iff'}})
   const initial=encode(revision,[{id:2,asset,q:[1,0,0,0],position:[1,2,3]}])
   await writeFile(join(dir,'objects.txt'),initial)
+  let confirmed=''
   const poll=setInterval(async()=>{
     const request=await readFile(join(dir,'request.txt'),'utf8').catch(()=>'')
-    if(request.includes(revision))await writeFile(join(dir,'receipt.txt'),request)
+    if(request.includes(revision)&&request!==confirmed){
+      await writeFile(join(dir,'receipt.txt'),request)
+      confirmed=request
+    }
   },50)
   t.after(()=>clearInterval(poll))
   await assert.rejects(transact({type:'save',revision:'2'.repeat(32),objects:[]}),/Stale/)
