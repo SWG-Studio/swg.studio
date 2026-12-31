@@ -10,7 +10,7 @@ type Owned<T>=T & {free():void}
 type Row={name:string,pose:Float32Array}
 type Part={vertices:Float32Array,indices:Uint32Array|Uint16Array,shader:string,texture?:number}
 type World={
-  images:Tile[],ground:number,heights:Float32Array,origin:number[],
+  images:Tile[],ground:number,baked?:boolean,heights:Float32Array,origin:number[],
   models:{poses:Float32Array,parts:Part[],sex?:number,owner?:number}[]
 }
 type Reader={
@@ -22,7 +22,9 @@ type Reader={
 type Decoder={
   planet_map(data:Uint8Array):Owned<Tile>
   heights(data:Uint8Array,x:number,z:number,radius:number,cells:number):Float32Array
-  placements(data:Uint8Array,x:number,z:number,radius:number):Owned<Row>[]
+  terrain_surface(data:Uint8Array,x:number,z:number,radius:number,cells:number,ramps:Uint8Array,heights:Float32Array):Uint8Array
+  terrain_materials(data:Uint8Array):string[]
+  terrain_periods(data:Uint8Array):Float32Array
   children(data:Uint8Array,lod:number):Owned<Row>[]
   mesh(data:Uint8Array):Owned<Part>[]
   object_links(data:Uint8Array):string[]
@@ -31,6 +33,11 @@ type Decoder={
   texture(data:Uint8Array):Owned<Tile>
 }
 const limit=16*1024*1024
+export async function terrainSampler(){
+  const decoder=await moduleAt('pkg/world_reader')
+  await decoder.default()
+  return decoder.heights as import('./terrainEdit').Heights
+}
 export async function connect(files:File[]){
   const [{Reader},decoder,{prepareMount},{compose}]=await Promise.all(
     ['reader','pkg/world_reader','mounts','world'].map(moduleAt))
@@ -159,7 +166,26 @@ export class SceneArchive{
       maps.set(shader,id)
       return id
     }
-    const ground=district?(district.ground??0):await material(wasm.sand(trn!))
+    let ground=district?(district.ground??0):await material(wasm.sand(trn!))
+    let baked=false
+    if(override?.terrain&&trn){
+      try{
+        const surface=wasm.terrain_surface(trn,cx,cz,radius,128,new Uint8Array(),heights)
+        const shaders=wasm.terrain_materials(trn),periods=wasm.terrain_periods(trn)
+        const tiles=new Map<number,Tile>()
+        for(let i=3;i<surface.length;i+=4){
+          const id=surface[i]
+          if(!id||tiles.has(id)||!shaders[id-1])continue
+          signal.throwIfAborted()
+          const slot=await material(shaders[id-1])
+          tiles.set(id,images[(slot||ground)-1])
+        }
+        if(tiles.size&&ground){
+          ground=images.push(bakeSurface(cx,cz,surface,periods,tiles,images[ground-1]))
+          baked=true
+        }
+      }catch{signal.throwIfAborted()} // Limited decoders and partial TRE sets retain the base ground.
+    }
     const collect=async(owner:number,name:string,pose:Float32Array,depth=0):Promise<void>=>{
       signal.throwIfAborted()
       if(depth>10||++visits>4096||bytes>=192*1024*1024)throw Error('Region detail limit')
@@ -196,7 +222,7 @@ export class SceneArchive{
       }catch{skipped++}
     }
     signal.throwIfAborted()
-    const region=buildRegion({images,models,heights,origin,ground},cx,cz,
+    const region=buildRegion({images,models,heights,origin,ground,baked},cx,cz,
       (district?'Game scene':'Static snapshot')+' · '+skipped+' skipped',error)
     const originals:Placement[]=[]
     for(const [snapshotId,{asset,position,q}] of entries){
@@ -209,6 +235,24 @@ export class SceneArchive{
     }
     return {...region,snapshotData,snapshotHash,originals,count:originals.length}
   }
+}
+
+// Bake the decoder's one-based surface IDs at their native tile periods.
+// Plane UVs run south to north, opposite the height grid's row direction.
+function bakeSurface(cx:number,cz:number,surface:Uint8Array,periods:Float32Array,tiles:Map<number,Tile>,fallback:Tile):Tile{
+  const width=1024,rgba=new Uint8Array(width*width*4)
+  const pixel=(v:number,size:number)=>Math.floor((v-Math.floor(v))*size)
+  for(let j=0;j<width;j++)for(let i=0;i<width;i++){
+    const u=(i+.5)/width,v=1-(j+.5)/width
+    const pole=(Math.round(v*128)*129+Math.round(u*128))*4
+    const id=surface[pole+3],tile=tiles.get(id)??fallback,period=periods[id-1]||4
+    const x=pixel(-(cx+(u*2-1)*radius)/period,tile.width)
+    const y=pixel((cz+(v*2-1)*radius)/period,tile.height)
+    const from=(y*tile.width+x)*4,to=(j*width+i)*4
+    for(let k=0;k<3;k++)rgba[to+k]=tile.rgba[from+k]
+    rgba[to+3]=255
+  }
+  return {width,height:width,rgba}
 }
 
 function buildRegion(world:World,x:number,z:number,source:string,detail?:string){
@@ -235,7 +279,7 @@ function buildRegion(world:World,x:number,z:number,source:string,detail?:string)
     return maps.get(id)??null
   }
   const groundMap=surface(world.ground)?.clone()??null
-  groundMap?.repeat.set(20,20)
+  if(!world.baked)groundMap?.repeat.set(20,20)
   const ground=new T.Mesh(grid,new T.MeshStandardMaterial({map:groundMap,color:groundMap?'white':'#b69e7b'}))
   group.add(ground)
   const shapes=new Map<Part,T.BufferGeometry>()

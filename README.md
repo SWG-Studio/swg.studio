@@ -20,14 +20,25 @@ In the editable sandbox, choose an object category or search by item name, file 
 
 ### World Builder
 
-**Open files** accepts a loose `.ws`, a TRE containing the selected planet snapshot, or a set of local client archives with their profile. Choose the planet before opening an archive. A matching loose `.trn` can supply the 3D terrain. **Start empty** creates a new planet snapshot. Exporting it will replace an entire planet if installed, so open the original world to retain existing content.
+**Open files** accepts a loose `.ws` or `.trn`, a TRE containing the selected planet snapshot or terrain, or a set of local client archives with their profile. Choose the planet before opening an archive. A matching loose `.trn` can supply the 3D terrain. **Start empty** creates a new planet snapshot. Exporting it will replace an entire planet if installed, so open the original world to retain existing content.
 
 - Search by template or network ID, filter by layer, and select a row to frame it. Click empty space to center the map. Pan by dragging the background, zoom with the wheel and press **F** to frame the selection. The center square marks the 128 m region.
 - Drag a selected point to move it or use the inspector for absolute coordinates, rotation and visibility radius. Inspect nested cells and contents under their parent. Use a shared template path to place a root. Ctrl/Cmd+D duplicates, Delete removes, Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes.
 - Choose **3D region** and load matching local TREs. **Load region** opens the map coordinates. **Apply to world** merges snapshot-compatible edits into the planet as one undo step. Repeat at other locations. Save working regions as `.swgs` or use the regional TRE exporter for generated props.
-- **Save .ws** and **Export TRE** download the current planet snapshot, alone or packaged at `snapshot/<planet>.ws`. World Builder writes a snapshot-only patch. Keep the base archives and any external assets mounted.
+- **Save .ws** and **Export TRE** download the current planet snapshot, alone or packaged at `snapshot/<planet>.ws`. The main TRE export includes edited terrain alongside the snapshot. When only terrain is open, it writes a terrain-only patch. Keep the base archives and any external assets mounted.
 
-The planet editor supports WSNP 0001 files up to 16 MB with 32-bit IDs. Terrain is read-only. Live server synchronization and terrain sculpting are not implemented.
+The planet editor supports WSNP 0001 files up to 16 MB with 32-bit IDs. Live server synchronization is not implemented.
+
+#### Sculpt terrain and paint surfaces
+
+Open a planet’s `.trn` or select its client archives and choose **Terrain**. The relief view follows the planet map center. Use East and North to jump to world coordinates and the span menu to zoom. The terrain sampler runs locally using the same decoder as the 3D region.
+
+- Click or drag to apply a brush. **Raise** and **Lower** adjust the current elevation by the height change in meters. **Flatten** uses an absolute elevation. Shift-click to sample a target elevation. **Smooth** reduces differences between neighboring heights using weighted corrections. Brush radius controls the area. Feather controls the edge of height and paint strokes. A stroke records up to 64 stamps, or 8 for smoothing. Undo and redo work across object and terrain changes.
+- **Paint** uses a shader family already defined in the terrain file. The relief map shows paint in family colors. In **3D region**, matching TREs supply the surface textures. Partial archives can fall back to a single ground texture.
+- **Water tables** controls the global plane and existing local polygon or rectangle levels. Choose **Locate water** to center a local table. Global water must be enabled to take effect. When the original global shader is blank, enter an installed shader basename or use the suggested local shader. The blue overlay estimates coverage from terrain elevation. Rivers and water geometry are unchanged.
+- **Save .trn** writes a standalone file. **Terrain TRE patch** contains only `terrain/<planet>.trn`. Use **Export TRE** from the world toolbar for a combined patch. Keep originals and test the new patch at higher priority on a local client.
+
+Terrain editing supports PTAT 0014 and 0015 with SGRP 0006, up to 16 MB. Brushes append procedural layers. Existing generator data and baked maps are retained. The editor does not regenerate baked flora, collision or map textures. Large numbers of layers can exceed the decoder’s preview budget.
 
 ### Edit and save a scene
 

@@ -275,6 +275,21 @@ export function workspaceTools(workspace) {
   if(workspace==='scene')return sceneTools
   if(workspace==='world')return [
     ...sceneTools.filter(t=>t.name!=='view_location'),
+    tool('get_terrain','Inspect native shader families, water table IDs and levels, size and sampler readiness.',{},[],read),
+    tool('sample_height','Read elevation at absolute east and north coordinates in meters.',{east:number,north:number},['east','north'],read),
+    tool('sculpt_terrain','Apply one circular height brush. Amount is positive meters for raise/lower or absolute height for flatten. Smooth uses native samples.',{
+      mode:{type:'string',enum:['raise','lower','flatten','smooth']},east:number,north:number,
+      radius:{type:'number',minimum:2,maximum:512},amount:number,feather:{type:'number',minimum:0,maximum:1}
+    },['mode','east','north','radius']),
+    tool('paint_texture','Apply an existing shader family from get_terrain at world coordinates.',{
+      east:number,north:number,radius:{type:'number',minimum:2,maximum:512},family:{type:'integer'},feather:{type:'number',minimum:0,maximum:1}
+    },['east','north','radius','family']),
+    tool('set_water_level','Set absolute water elevation. Table 0 is global. Only global water accepts enabled and an optional shader if missing.',{
+      table:{type:'integer',minimum:0},level:number,enabled:flag('Enable or disable global water'),shader:text(100,'Installed water shader basename')
+    },['table','level']),
+    tool('export_terrain','Download the active terrain as a standalone .trn or terrain-only TRE patch.',{
+      format:{type:'string',enum:['trn','tre']}
+    }),
     tool('inspect_hierarchy','List nested cells and contents of the selected snapshot root in pages of 100.',{
       id,offset:{type:'integer',minimum:0,maximum:1000000}
     },[],read),

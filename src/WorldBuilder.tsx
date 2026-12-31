@@ -3,7 +3,9 @@ import * as T from 'three/webgpu'
 import {Map as MapIcon,Box,FolderOpen,Undo2,Redo2,Download,Layers,Focus,Search,Copy,Trash2,Plus} from 'lucide-react'
 import SceneBuilder from './SceneBuilder'
 import {WorldMap,type MapView} from './WorldMap'
-import {connect} from './sceneArchive'
+import {TerrainPanel} from './TerrainPanel'
+import {terrainFile,type Heights,type Brush} from './terrainEdit'
+import {connect,terrainSampler} from './sceneArchive'
 import {snapshot,type SnapshotRoot} from './sceneExport'
 import {orientation} from './sceneEdit'
 import {planets,type Triple} from './sceneProject'
@@ -12,7 +14,7 @@ import {buildTre,readTre,treFile} from './tre'
 import {useWorkspace} from './workspaceBridge'
 import './world.css'
 
-type Frame={data:Uint8Array,selection?:number}
+type Frame={data:Uint8Array,selection?:number,terrain?:Uint8Array,terrainChanged?:boolean}
 const empty=()=>form('WSNP',form('0001',form('NODS'),chunk('OTNL',ints(0))))
 const limit=16*1024*1024
 const clamp=(n:number)=>Math.max(-8192,Math.min(8192,n))
@@ -36,7 +38,10 @@ function field(label:string,value:number,set:(n:number)=>void){
 
 export default function WorldBuilder(){
   const [planet,choose]=useState('Tatooine'),[files,mount]=useState<File[]>([])
-  const [terrain,setTerrain]=useState<Uint8Array>(),[atlas,setAtlas]=useState<HTMLCanvasElement>()
+  const [terrainMode,showTerrain]=useState(false)
+  const [sample,setSample]=useState<Heights>()
+  const sampler=useRef<Promise<Heights>|null>(null)
+  const [atlas,setAtlas]=useState<HTMLCanvasElement>()
   const [frame,setFrame]=useState<Frame>(()=>({data:empty()}))
   const [past,history]=useState<Frame[]>([]),[future,redo]=useState<Frame[]>([])
   const [view,setView]=useState<MapView>(initial),[region,enter]=useState(false)
@@ -45,7 +50,20 @@ export default function WorldBuilder(){
   const [template,setTemplate]=useState(''),[error,fail]=useState(''),[busy,report]=useState('')
   const [source,setSource]=useState('Untitled')
   const input=useRef<HTMLInputElement>(null)
-  const {selection,data}=frame
+  const {selection,data,terrain}=frame
+  const surface=useMemo(()=>terrain&&terrainFile(terrain),[terrain])
+  useEffect(()=>{
+    if(!terrain||sample)return
+    let live=true
+    sampler.current=terrainSampler()
+    sampler.current.then(h=>{if(live)setSample(()=>h)}).catch(()=>{if(live)fail('Unable to load the terrain sampler. Check the scene loader connection.')})
+    return ()=>{live=false}
+  },[!!terrain])
+  function editTerrain(bytes:Uint8Array){
+    const result=terrainFile(bytes)
+    commit(data,selection,bytes,true)
+    return {layers:result.edits,bytes:bytes.length}
+  }
   const {roots,hierarchy}=useMemo(()=>snapshot(data),[data])
   const rows=useMemo(()=>Array.from(roots),[roots])
   const active=selection===undefined?undefined:roots.get(selection)
@@ -56,13 +74,13 @@ export default function WorldBuilder(){
   const children=useMemo(()=>selection===undefined?[]:hierarchy(selection),[hierarchy,selection])
   const current=Math.min(page,Math.max(0,Math.ceil(visible.length/80)-1))
   const filename=planet.toLowerCase()+'.ws'
-  const blank=source==='Untitled'&&!past.length&&!roots.size
+  const blank=source==='Untitled'&&!roots.size
   function update(v:MapView){setView({east:clamp(v.east),north:clamp(v.north),zoom:Math.min(256,Math.max(.5,v.zoom))})}
   function attempt(fn:()=>unknown){try{fail('');fn()}catch(e){fail(String(e))}}
-  function commit(bytes:Uint8Array,id?:number){
+  function commit(bytes:Uint8Array,id?:number,trn=terrain,terrainChanged=frame.terrainChanged){
     if(bytes.length>limit)throw Error('World exceeds 16 MB.')
-    history([...past.slice(-Math.min(29,Math.floor(64000000/bytes.length))),frame])
-    redo([]);setFrame({data:bytes,selection:id});fail('')
+    history([...past.slice(-Math.min(29,Math.floor(64000000/(bytes.length+(trn?.length??0))))),frame])
+    redo([]);setFrame({data:bytes,selection:id,terrain:trn,terrainChanged});fail('')
   }
   function step(forward:boolean){
     const stack=forward?future:past,last=stack.at(-1)
@@ -110,7 +128,7 @@ export default function WorldBuilder(){
     if(bytes.length>limit)throw Error('World exceeds 16 MB.')
     snapshot(bytes)
     setFrame({data:bytes});history([]);redo([]);setSource(name);choose(target)
-    setView(initial);browse(0);search('');category('all');setAtlas(undefined);setTerrain(undefined)
+    setView(initial);browse(0);search('');category('all');setAtlas(undefined);showTerrain(false)
   }
   async function open(list:File[],target=planet){
     if(!list.length)return
@@ -122,23 +140,43 @@ export default function WorldBuilder(){
       const game=list.filter(f=>/\.(tre|toc|cfg|json)$/i.test(f.name))
       const trn=list.find(f=>/\.trn$/i.test(f.name))
       if((loose?.size??0)>limit||(trn?.size??0)>limit)throw Error('World or terrain exceeds 16 MB.')
+      if(loose&&trn&&loose.name.split('.')[0].toLowerCase()!==trn.name.split('.')[0].toLowerCase())throw Error('Choose matching snapshot and terrain names.')
       const name=loose?.name.split('.')[0]??trn?.name.split('.')[0]
       const world=planets.find(p=>p.toLowerCase()===name?.toLowerCase())??target
       const path='snapshot/'+world.toLowerCase()+'.ws'
-      let bytes=loose?new Uint8Array(await loose.arrayBuffer()):undefined
-      if(game.length===1&&/\.tre$/i.test(game[0].name)&&!bytes){
-        const tre=await readTre(game[0],{filter:n=>n.toLowerCase()===path,skipDigests:true})
-        const entry=tre.entries[0]
-        if(entry&&entry.length<=limit)bytes=Uint8Array.from(await treFile(tre,entry))
+      const terrainPath='terrain/'+world.toLowerCase()+'.trn'
+      let heights:Uint8Array|undefined=trn?new Uint8Array(await trn.arrayBuffer()):undefined
+      let bytes:Uint8Array|undefined=loose?new Uint8Array(await loose.arrayBuffer()):undefined
+      if(game.length===1&&/\.tre$/i.test(game[0].name)){
+        const tre=await readTre(game[0],{filter:n=>[path,terrainPath].includes(n.toLowerCase()),skipDigests:true})
+        for(const entry of tre.entries){
+          if(entry.length>limit)throw Error('Archived world file exceeds 16 MB.')
+          if(entry.path.toLowerCase()===path)bytes??=Uint8Array.from(await treFile(tre,entry))
+          else heights??=Uint8Array.from(await treFile(tre,entry))
+        }
       }
-      if(!bytes&&game.length){
+      if(game.length&&(!bytes||!heights)&&!(game.length===1&&(bytes||heights))){
         reader=await connect(game)
-        bytes=Uint8Array.from(await reader.read(path))
+        if(!bytes)bytes=await reader.read(path).catch(()=>undefined)
+        if(!heights)heights=await reader.read(terrainPath).catch(()=>undefined)
       }
-      if(bytes)reset(bytes,loose?.name??path,world)
-      else if(!trn||world!==planet)throw Error('Choose a snapshot or matching planet archives.')
-      if(bytes)mount(game)
-      if(trn)setTerrain(new Uint8Array(await trn.arrayBuffer()))
+      if(!bytes&&!heights)throw Error('Choose a snapshot, terrain file or matching planet archives.')
+      if(heights){
+        try{terrainFile(heights)}catch(e){
+          if(trn||!bytes)throw e
+          heights=undefined;fail('Snapshot loaded. Terrain version is unsupported.')
+        }
+      }
+      if(bytes||world!==planet){
+        reset(bytes??empty(),bytes?(loose?.name??path):'Untitled',world)
+        mount(game)
+      }
+      if(heights){
+        if(!bytes&&world===planet){history([]);redo([])}
+        if(!bytes&&world!==planet)setSource('Untitled')
+        setFrame(f=>({...f,terrain:heights,terrainChanged:false}))
+        showTerrain(!bytes)
+      }
       if(game.length)try{
         reader??=await connect(game)
         const tile=await reader.map(world.toLowerCase())
@@ -151,12 +189,20 @@ export default function WorldBuilder(){
     finally{reader?.reader.close();report('')}
   }
   async function download(format:string){
-    const patch=format==='tre',path='snapshot/'+filename
-    const blob=patch?(await buildTre({[path]:data})).blob:new Blob([Uint8Array.from(data)])
+    const onlyTerrain=format==='trn'||format==='terrain-tre'||(format==='tre'&&blank&&!!terrain)
+    const patch=format==='tre'||format==='terrain-tre'
+    const terrainName=planet.toLowerCase()+'.trn',terrainPath='terrain/'+terrainName
+    if(onlyTerrain&&!terrain)throw Error('Load terrain first.')
+    if(!onlyTerrain&&blank)throw Error('Open or create a snapshot first.')
+    const path=onlyTerrain?terrainPath:'snapshot/'+filename
+    const payload=onlyTerrain?terrain!:data
+    const entries:Record<string,Uint8Array>={[path]:payload}
+    if(patch&&frame.terrainChanged&&terrain)entries[terrainPath]=terrain
+    const blob=patch?(await buildTre(entries)).blob:new Blob([Uint8Array.from(payload)])
     const a=document.createElement('a')
-    a.download=patch?'studio_'+planet.toLowerCase()+'.tre':filename
+    a.download=patch?(onlyTerrain?'terrain_':'studio_')+planet.toLowerCase()+'.tre':onlyTerrain?terrainName:filename
     a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-    return {filename:a.download,path,bytes:blob.size,objects:roots.size}
+    return {filename:a.download,path,paths:Object.keys(entries),bytes:blob.size,objects:roots.size}
   }
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
@@ -173,9 +219,31 @@ export default function WorldBuilder(){
     return ()=>window.removeEventListener('keydown',shortcut)
   })
   useWorkspace(async({tool,args})=>{
-    if(tool==='get_scene')return {workspace:'world',planet,source,busy,error,objects:roots.size,view,selected,
-      actions:['search_world','inspect_hierarchy','select_object','move_object','rotate_object','duplicate_object','delete_object','place_template','set_radius','undo','redo','export_scene']}
+    if(tool==='get_scene')return {workspace:'world',terrain:!!terrain,terrainMode,planet,source,busy,error,objects:roots.size,view,selected,
+      actions:['get_terrain','sample_height','sculpt_terrain','paint_texture','set_water_level','export_terrain','search_world','inspect_hierarchy','select_object','move_object','rotate_object','duplicate_object','delete_object','place_template','set_radius','undo','redo','export_scene']}
     if(busy)throw Error('Wait until loading completes.')
+    if(['get_terrain','sample_height','sculpt_terrain','paint_texture','set_water_level','export_terrain'].includes(tool)){
+      if(!surface||!terrain)throw Error('Open a .trn file or matching TRE archives in World Builder.')
+      if(tool==='get_terrain')return {planet,halfWidth:surface.half,samplerReady:!!sample,layers:surface.edits,
+        families:surface.families,tables:surface.tables.map(({label,level,enabled,shader},id)=>({id,label,level,enabled,shader}))}
+      if(tool==='export_terrain')return download(args.format==='tre'?'terrain-tre':'trn')
+      if(tool==='set_water_level'){
+        const id=Number(args.table)
+        const next=surface.water(id,Number(args.level),args.enabled as boolean|undefined,args.shader as string|undefined)
+        return {...editTerrain(next),level:terrainFile(next).tables[id].level}
+      }
+      const east=Number(args.east),north=Number(args.north)
+      const samplerFn=sample??(tool==='sample_height'||args.mode==='smooth'?await (sampler.current??terrainSampler()):undefined)
+      if(tool==='sample_height'){
+        return {east,north,height:samplerFn!(terrain,-east,north,1,2)[4]}
+      }
+      const mode=tool==='paint_texture'?'paint':args.mode as Brush['mode']
+      if(!['paint','smooth'].includes(mode)&&args.amount===undefined)throw Error('Provide a height amount in meters.')
+      const result=editTerrain(surface.stroke({mode,radius:Number(args.radius),amount:Number(args.amount??0),
+        feather:Number(args.feather??.5),family:Number(args.family)},[[east,north]],samplerFn))
+      update({...view,east,north});showTerrain(true)
+      return result
+    }
     if(tool==='inspect_hierarchy'){
       const key=args.id===undefined?selection:Number(String(args.id).replace(/^ws-/,''))
       if(key===undefined)throw Error('Select a snapshot root first.')
@@ -209,15 +277,18 @@ export default function WorldBuilder(){
       <input type="file" hidden multiple ref={input} aria-label="World files" accept=".ws,.tre,.toc,.cfg,.json,.trn"
         onChange={e=>{void open(Array.from(e.target.files??[]));e.target.value=''}}/>
       <button disabled={!!busy} onClick={()=>input.current?.click()}><FolderOpen/>Open files</button>
-      <button title="New empty snapshot" disabled={!!busy} onClick={()=>{if(!roots.size||confirm('Create an empty planet snapshot?'))reset(empty(),'New world',planet)}}><Plus/>New</button>
+      <button title="New empty snapshot" disabled={!!busy} onClick={()=>{if(!roots.size&&!terrain||confirm('Create an empty planet snapshot?'))reset(empty(),'New world',planet)}}><Plus/>New</button>
       <button aria-label="Undo" disabled={!past.length||!!busy} onClick={()=>step(false)}><Undo2/></button>
       <button aria-label="Redo" disabled={!future.length||!!busy} onClick={()=>step(true)}><Redo2/></button>
       <span className="spacer"/>
       <button disabled={!!busy||blank} onClick={()=>void download('snapshot').catch(e=>fail(String(e)))}><Download/>Save .ws</button>
-      <button disabled={!!busy||blank} onClick={()=>void download('tre').catch(e=>fail(String(e)))}>Export TRE</button>
+      <button disabled={!!busy||(blank&&!terrain)} onClick={()=>void download('tre').catch(e=>fail(String(e)))}>Export TRE</button>
+      <button disabled={!terrain||!!busy} aria-pressed={terrainMode} onClick={()=>showTerrain(!terrainMode)}>Terrain</button>
       <button className="accent" disabled={!!busy} onClick={()=>enter(true)}><Box/>3D region</button>
     </section>
-    <div className="world-layout" inert={!!busy}>
+    {terrainMode&&surface&&terrain?<TerrainPanel key={planet+source} terrain={surface} bytes={terrain} sample={sample} view={view}
+      update={update} exit={()=>showTerrain(false)} change={fn=>attempt(()=>editTerrain(fn()))}
+      download={format=>void download(format).catch(e=>fail(String(e)))}/>:<div className="world-layout" inert={!!busy}>
       <aside>
         <h2>World objects <span>{visible.length.toLocaleString()}</span></h2>
         <div className="world-row"><Search/><input placeholder="Template or network ID" aria-label="Search world" value={query} onChange={e=>{search(e.target.value);browse(0)}}/></div>
@@ -239,7 +310,7 @@ export default function WorldBuilder(){
           <button aria-pressed={labels} onClick={()=>showLabels(!labels)}>Labels</button>
           <button disabled={!active} onClick={()=>select(selection,true)}><Focus/>Frame</button>
         </div>
-        {blank&&<section className="world-start">
+        {blank&&!terrain&&<section className="world-start">
           <Layers size={28}/><h2>Open a world</h2>
           <p>Select a .ws file or your planet’s TRE archives. Include a matching .trn to use local terrain in 3D.</p>
           <div className="world-row">
@@ -283,8 +354,8 @@ export default function WorldBuilder(){
         <button disabled={!template||!!busy} onClick={()=>attempt(()=>add(template,[view.east,0,view.north]))}><Plus/>Place at center</button>
         <small>New objects start at height 0. Use the 3D region to snap to terrain.</small>
       </aside>
-    </div>
-    <section className="world-status">{busy||source} · {planet} · {roots.size.toLocaleString()} roots · {past.length} undo steps
+    </div>}
+    <section className="world-status">{busy||(blank&&terrain?planet.toLowerCase()+'.trn':source)} · {planet} · {roots.size.toLocaleString()} roots · {past.length} undo steps
       {terrain?' · Local terrain':''}{error&&<span role="alert">{error}</span>}</section>
   </main>
 }

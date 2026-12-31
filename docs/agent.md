@@ -26,6 +26,21 @@ Start with `get_scene`. In the planet map workspace (`world`), positions are **a
 
 Use `move_object`, `rotate_object`, `duplicate_object`, `delete_object` and `set_radius` on map roots. Add a shared template with `place_template` using `path` and `position`. The map supports `undo`, `redo` and `export_scene` with `snapshot` or `tre`. The user opens a 3D region and applies its changes to the map. Recheck `get_scene` after a view change. Regional tools use **relative** coordinates.
 
+#### Terrain tools
+
+Use these in World Builder’s planet or terrain view. The user opens the local terrain file or matching archives. Positions are absolute east and north in meters.
+
+| Tool | Usage |
+| --- | --- |
+| `get_terrain` | Inspect availability, shader family IDs, water table IDs, levels, enabled state and Studio layer count. |
+| `sample_height` | Read elevation at `east`, `north`. |
+| `sculpt_terrain` | Set `mode` to `raise`, `lower`, `flatten` or `smooth`. Supply `east`, `north`, `radius` (2–512 m) and optional `feather` (0–1). Set `amount` to positive meters for raise/lower or absolute elevation for flatten. Smooth uses sampled neighbors. |
+| `paint_texture` | Pass `east`, `north`, `radius`, optional `feather` and a numeric `family` from the current planet. |
+| `set_water_level` | Set numeric `table` and absolute `level`. Table 0 controls global water and accepts `enabled` and an optional `shader` basename when missing. |
+| `export_terrain` | Pass `format` as `trn` or `tre` for a local browser download. The patch contains terrain only. |
+
+Use `undo` and `redo` for terrain history. Sample again to verify a height change. Use `export_scene` with `format` set to `tre` on the planet map for a combined snapshot and edited terrain patch.
+
 ### Scene Builder editing
 
 Use `get_scene` to inspect the current selection and placements. Each placement has its own stable ID. Native roots have `id` equal to `ws-<network ID>`. A duplicate has its own placement ID and retains the source `snapshotId`. Use the placement ID for selection and edits. Native roots and copies support move, rotation, duplicate, deletion, grouping and snapping with fixed scale. Deletion includes the nested subtree. Check `region.removedSnapshotIds` before export. Use `save_scene` for an editable project. Both native export formats apply the changes to the complete planet. Asset IDs are for `place_asset`. Edit commands use placement IDs. Omit the ID on edit commands to target the current selection.
