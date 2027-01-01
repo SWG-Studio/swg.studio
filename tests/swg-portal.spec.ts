@@ -37,6 +37,8 @@ test('SWG Tools launches the swg.studio workspaces and keeps legacy links',async
     await route.fulfill({response:await page.request.get(preview.origin+url.pathname+url.search)})
   })
   const home='https://swg.tools/'
+  await page.goto('https://www.swg.tools/')
+  await expect(page).toHaveURL(home)
   await page.goto('https://swg.studio/?source=bookmark#tools')
   await expect(page).toHaveURL(home+'?source=bookmark#tools')
   await expect(page).toHaveTitle('SWG Tools · Star Wars Galaxies')
@@ -56,6 +58,8 @@ test('SWG Tools launches the swg.studio workspaces and keeps legacy links',async
   }
   await page.goto('https://world.swg.tools/?planet=naboo')
   await expect(page).toHaveURL('https://world.swg.studio/?planet=naboo')
+  await page.getByRole('button',{name:'Live server'}).click()
+  await expect(page.getByRole('link',{name:/Server admin/})).toHaveAttribute('href','https://admin.swg.studio/')
   await page.goto('https://admin.swg.tools/')
   await expect(page).toHaveURL('https://admin.swg.studio/')
   await expect(page).toHaveTitle('Server administration · SWG Tools')

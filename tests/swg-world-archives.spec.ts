@@ -66,6 +66,24 @@ test('an empty patch entry hides the original snapshot even when selected first'
   await expect(page.getByRole('button',{name:'Start empty'})).toBeVisible()
 })
 
+test('SWG Tools reuses a saved World Builder folder and planet from before the rename',async({page,baseURL})=>{
+  const world=baseURL!.replace('3d.localhost','world.localhost')
+  // Seed the old database on the workspace origin before the app opens storage.
+  await page.route('**/seed.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+  await page.goto(world+'/seed.html')
+  await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
+    const request=indexedDB.open('SWG Studio-World',1)
+    request.onupgradeneeded=()=>request.result.createObjectStore('folders')
+      .put({folder:{name:'client',directories:new Map()},planet:'Rori'},'last')
+    request.onerror=()=>reject(request.error)
+    request.onsuccess=()=>{request.result.close();resolve()}
+  }))
+  await page.goto(world)
+  await expect(page.getByRole('button',{name:'Reselect client'})).toBeVisible()
+  await expect(page.getByLabel('World planet')).toHaveValue('Rori')
+  expect(await page.evaluate(async()=> (await indexedDB.databases()).map(db=>db.name))).not.toContain('SWG Tools-World')
+})
+
 test('reselect a folder in browsers without persistent handles and reuse the saved index',async({page,baseURL},info)=>{
   const folder=info.outputPath('client')
   await mkdir(folder,{recursive:true})
@@ -77,6 +95,7 @@ test('reselect a folder in browsers without persistent handles and reuse the sav
   await expect(page.getByRole('button',{name:'Save .ws'})).toBeEnabled()
   await page.reload()
   await expect(page.getByLabel('World planet')).toHaveValue('Naboo')
+  expect(await page.evaluate(async()=> (await indexedDB.databases()).map(db=>db.name))).toContain('SWG Tools-World')
   await page.evaluate(()=>{
     const slice=File.prototype.slice
     File.prototype.slice=function(start,end,type){

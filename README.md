@@ -18,7 +18,7 @@ One Docker image serves the launcher on `swg.tools` and all three apps on subdom
 
 SWG Tools project files use `.swgs`. The 3D editor also accepts `.swgstudio` and `.etek` files containing compatible project JSON.
 
-If you move an editor to a different domain, export your projects and materials before switching. Browser storage and folder permissions are specific to each site. Reopen your saved files and choose your game folder once on the new site.
+Opening a workspace through [swg.tools](https://swg.tools/) keeps you on its existing `swg.studio` subdomain, so the same browser can reuse saved projects, materials and game folder permissions. If you move a workspace to a different domain, export your projects and materials first. Reopen your saved files and choose your game folder once on the new site.
 
 In the editable sandbox, choose an object category or search by item name, file path or several words in any order. Try “house”, “rifle” or “red shirt”. Named color matches appear before optional clothing tints. The picker indexes standalone TRE directories, shows English labels when available and marks reference files separately. TOC-only volumes can supply scene data without exposing a searchable directory. Some templates lack a standalone model or require additional client files.
 
