@@ -8,7 +8,7 @@ let library: Promise<ManifoldToplevel> | undefined
 function geometry() {
   return library ??= (async () => {
     const [{ default: load }, response] = await Promise.all([import('manifold-3d/manifold.js'), fetch(new URL(address, document.baseURI))])
-    if (!response.ok && response.status !== 0) throw new Error('The modeling tools could not be loaded. Reload the studio and try again.')
+    if (!response.ok && response.status !== 0) throw new Error('The modeling tools could not be loaded. Reload the editor and try again.')
     const wasm = await load({ wasmBinary: await response.arrayBuffer() } as unknown as Parameters<typeof load>[0])
     wasm.setup()
     return wasm

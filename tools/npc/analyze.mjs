@@ -14,7 +14,7 @@ if (!directory || !address || (option && option !== '--details') || rest.length)
 const url = new URL(address)
 if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || url.protocol !== 'http:' ||
     url.username || url.password || url.pathname !== '/' || url.search || url.hash)
-  throw Error('Use a local, trusted SWG Studio Vite development server, e.g. http://127.0.0.1:5297/.')
+  throw Error('Use a local, trusted SWG Tools Vite development server, e.g. http://127.0.0.1:5297/.')
 const files = (await readdir(directory, { withFileTypes: true }))
   .filter(entry => entry.isFile() && /\.tre$/i.test(entry.name))
   .map(entry => resolve(directory, entry.name)).sort()

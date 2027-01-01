@@ -48,7 +48,7 @@ export function write(json: Json, chunks: Uint8Array[]) {
 }
 
 /**
- * Reads the geometry of a GLB. `placed` gives each mesh its place in the studio, in the order the loader
+ * Reads the geometry of a GLB. `placed` gives each mesh its place in the editor, in the order the loader
  * finds them, and leaves out the ones that were deleted. Without it, the file's own places are used.
  */
 export async function openModel(data: ArrayBuffer, placed?: (Matrix4 | undefined)[]): Promise<Opened> {

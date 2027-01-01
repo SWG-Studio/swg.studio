@@ -1,9 +1,9 @@
 {
-  "name": "swg-studio",
-  "productName": "SWG Studio",
-  "desktopName": "swg-studio.desktop",
+  "name": "swg-tools",
+  "productName": "SWG Tools",
+  "desktopName": "swg-tools.desktop",
   "description": "Star Wars Galaxies asset editor and TRE packager",
-  "author": "SWG Studio",
+  "author": "SWG Tools",
   "version": "0.1.0",
   "private": true,
   "engines": {

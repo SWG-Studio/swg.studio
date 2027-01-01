@@ -13,7 +13,7 @@ export function agentLabel(agent: AgentLink) {
 }
 
 /** What someone pastes into an agent's chat to let it in. */
-export const inviteTo = (link: string) => `Connect to my SWG Studio 3D scene. Run curl on this link to read the guide, then follow it: ${link}`
+export const inviteTo = (link: string) => `Connect to my SWG Tools 3D scene. Run curl on this link to read the guide, then follow it: ${link}`
 
 function encode(value: object) {
   return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value))))
@@ -44,7 +44,7 @@ export function Connect({ agent, close }: { agent: AgentLink, close: () => void 
   }
   const local = /^http:\/\/(127\.0\.0\.1|(?:[a-z0-9-]+\.)?localhost)[:/]/.test(link)
   const server = { type: 'http', url: link }
-  const workspace = agent.workspace === 'home' ? 'SWG Tools launcher' : 'SWG Studio workspace'
+  const workspace = agent.workspace === 'home' ? 'SWG Tools launcher' : 'SWG Tools workspace'
   const invite = agent.workspace ? `Connect to my ${workspace}. Read the private guide at ${link}` : inviteTo(link)
 
   // The desktop app opens links in the system. A browser hands custom schemes to the app and stays on the page.
@@ -90,29 +90,29 @@ export function Connect({ agent, close }: { agent: AgentLink, close: () => void 
       <h3>Or add it to an app for good</h3>
       <div className="ways">
         {link.startsWith('https:') && <Way icon={ExternalLink} label="Claude" note="Web, desktop and phone" {...opens('claude',
-          'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=SWG%20Studio&connectorUrl=' + encodeURIComponent(link))}/>}
+          'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=SWG%20Tools&connectorUrl=' + encodeURIComponent(link))}/>}
         <Way icon={Download} label="Claude Desktop" note="Download and open" {...runs('desktop', async () => {
           const { desktopExtension } = await import('./desktopExtension')
           agent.remember()
-          download('SWG Studio.mcpb', desktopExtension(link))
+          download('SWG Tools.mcpb', desktopExtension(link))
           say({ id: 'desktop', text: 'Open the file to install' })
         })}/>
         <Way icon={Terminal} label="Claude Code" note="Copy the command" {...runs('code', () =>
-          copy('code', `claude mcp add --transport http --scope user swg-studio ${link}`, 'Copied. Run it in a terminal'))}/>
+          copy('code', `claude mcp add --transport http --scope user swg-tools ${link}`, 'Copied. Run it in a terminal'))}/>
         <Way icon={Terminal} label="Codex" note="Copy the command" {...runs('codex', () =>
-          copy('codex', `codex mcp add swg-studio --url ${link}`, 'Copied. Run it in a terminal'))}/>
+          copy('codex', `codex mcp add swg-tools --url ${link}`, 'Copied. Run it in a terminal'))}/>
         <Way icon={ExternalLink} label="Cursor" note="Add with one click" {...opens('cursor',
-          'cursor://anysphere.cursor-deeplink/mcp/install?name=swg-studio&config=' + encodeURIComponent(encode(server)))}/>
+          'cursor://anysphere.cursor-deeplink/mcp/install?name=swg-tools&config=' + encodeURIComponent(encode(server)))}/>
         <Way icon={ExternalLink} label="VS Code" note="Add with one click" {...opens('vscode',
-          'vscode:mcp/install?' + encodeURIComponent(JSON.stringify({ name: 'swg-studio', ...server })))}/>
+          'vscode:mcp/install?' + encodeURIComponent(JSON.stringify({ name: 'swg-tools', ...server })))}/>
         <Way icon={Copy} label="Another app" note="Copy MCP settings" {...runs('json', () =>
-          copy('json', JSON.stringify({ mcpServers: { 'swg-studio': server } }, null, 2), 'Copied. Paste in its settings'))}/>
+          copy('json', JSON.stringify({ mcpServers: { 'swg-tools': server } }, null, 2), 'Copied. Paste in its settings'))}/>
       </div>
       {state !== 'connected' && <><h3>Then try asking</h3><ul className="connect-examples">{(agent.workspace==='scene'?['Find houses and weapons in my linked archives.','Show me the current scene.']:agent.workspace?['What tools are available here?']:examples).map(text => <li key={text}>{text}</li>)}</ul></>}
     </details>
 
     <p className="connect-note"><a href={guide} target="_blank" rel="noreferrer">Agent instructions</a> · <a href={renderer} target="_blank" rel="noreferrer">HD texture renderer</a></p>
-    <p className="connect-note">{local ? 'This link works on this computer only, while the studio is open. ' : 'The link works while the studio is open. '}
+    <p className="connect-note">{local ? 'This link works on this computer only, while SWG Tools is open. ' : 'The link works while SWG Tools is open. '}
       {agent.workspace==='world'||agent.workspace==='home'?'This workspace is read-only.':'Anyone with this link can inspect and edit the current scene. Share only with trusted agents.'}</p>
     <button className="secondary wide" disabled={!link} onClick={() => {
       agent.stop()

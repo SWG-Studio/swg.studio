@@ -38,7 +38,7 @@ export function parseDetails(data: Uint8Array): Level[] {
 function readGroup(group: Block) {
   const primitive = group.one('0001'), info = primitive.one('INFO')
   if (group.one('INFO').int()!==1 || info.int()!==9 || info.data[4]!==1)
-    throw Error('Generate detail levels from an indexed Studio static mesh.')
+    throw Error('Generate detail levels from an indexed SWG Tools static mesh.')
   const vtx = primitive.one('VTXA').one('0003'), fmt = vtx.one('INFO'), raw = vtx.one('DATA')
   const flags = fmt.int(), count = fmt.int(4), sets = (flags>>>8)&15, color = !!(flags&8)
   if ((flags & 0xf7)!==5 || count<1 || count>65535 || sets>8) throw Error('Unexpected static LOD vertex layout.')
@@ -125,7 +125,7 @@ function detailFile(appr: Uint8Array, paths: string[], distance: number) {
   return form('DTLA',form('0007',appr,chunk('PIVT',new Uint8Array([0])),chunk('INFO',...ranges),form('DATA',...names),...shapes))
 }
 
-/** Build from the full-detail MESH/0005 emitted by Studio. Source-preserving
+/** Build from the full-detail MESH/0005 emitted by SWG Tools. Source-preserving
  * edits have their own path and must not regenerate authored distance bands. */
 export async function generatedDetails(stem: string, mesh: Uint8Array, levels: number, distance?: number) {
   if (!/^[a-z0-9_]{1,40}$/.test(stem)) throw Error('Choose a valid static asset name.')

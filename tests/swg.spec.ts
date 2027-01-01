@@ -35,7 +35,7 @@ test('assign an external shader alongside a generated surface and reopen both',a
   expect(Buffer.from(files[meta.materials[1]]).toString('ascii',8,12)).toBe('SSHT')
   await button('File').click()
   await button('New scene').click()
-  await button('SWG Studio').click()
+  await button('SWG Tools').click()
   await input.setInputFiles({name:'mixed.zip',mimeType:'application/zip',buffer})
   await expect(page.locator('summary').filter({hasText:'shader/custom/alloy.sht'})).toBeVisible()
   await expect(page.locator('summary').filter({hasText:'Vertex colors'})).toHaveCount(1)
@@ -204,7 +204,7 @@ test('export SWG rig with '+(existing?'existing':'generated')+' shader and '+(lo
       await button('Import SWG package…').click()
       await (await retry).setFiles({name:'cycle.zip',mimeType:'application/zip',
         buffer:Buffer.from(zipSync({...files,[info.skeleton]:broken}))})
-      await expect(fresh.getByText('Invalid or unsupported Studio SWG rig package.',{exact:true})).toBeVisible()
+      await expect(fresh.getByText('Invalid or unsupported SWG Tools rig package.',{exact:true})).toBeVisible()
       await expect(button('Edit model motion')).toBeVisible()
       for(const key of [info.mesh,info.skeleton,'manifest.json'])
         expect(Buffer.from(second[key]).equals(Buffer.from(files[key])),key).toBe(true)

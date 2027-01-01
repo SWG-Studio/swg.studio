@@ -6,7 +6,7 @@ import {
 import '@fontsource-variable/inter'
 import './serverAdmin.css'
 import mark from '../branding/swg-tools-icon-64.png'
-import {repo,studioUrl,toolsUrl} from './links'
+import {repo,workspaceUrl,toolsUrl} from './links'
 
 type Profile={id:string,host:string,planet:string,engine:'core3'|'source'|'bevy',key:string,expires:number}
 type Verified=Profile & {write:boolean,agents:boolean,verifiedAt:number,online:boolean}
@@ -180,7 +180,7 @@ function ActivationCode({result}:{result:Activation}){
       <button type="button" onClick={()=>void copy()}><ClipboardCopy/>Copy code</button>
       {feedback&&<small role="status">{feedback}</small>}
     </div>
-    <p>The user sets a password in <a target="_blank" rel="noreferrer" href={studioUrl('world')}>World Builder <ArrowUpRight/></a> under Live server.</p>
+    <p>The user sets a password in <a target="_blank" rel="noreferrer" href={workspaceUrl('world')}>World Builder <ArrowUpRight/></a> under Live server.</p>
   </>
 }
 

@@ -2,7 +2,7 @@
 
 ## Study the target
 
-Build a small comparison sheet from the user's local assets. In SWG Studio the local analysis tool is described in docs/npc-analysis.md. Use the active client's actual archive priority for final comparisons. A neutral render of the assembled appearance is more useful than a loose texture or an unlit mesh.
+Build a small comparison sheet from the user's local assets. In SWG Tools the local analysis tool is described in docs/npc-analysis.md. Use the active client's actual archive priority for final comparisons. A neutral render of the assembled appearance is more useful than a loose texture or an unlit mesh.
 
 For each peer record the following evidence in working notes.
 

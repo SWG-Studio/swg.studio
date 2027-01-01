@@ -2,7 +2,7 @@
 
 ## Project entry points
 
-In the local SWG Studio checkout, read AGENTS.md, docs/npc-install.md and docs/npc-analysis.md. Confirm the actual checkout path and branch before editing. Useful source entry points include src/tre.ts, src/swgImport.ts, src/swgCharacter.ts, src/npc/validation.ts, src/npc/skeletalDetails.ts, src/npc/clothing.ts and src/npc/fitClothing.ts. Use docs/swgweb.md for offline staging. For changes to the editor follow its current test instructions.
+In the local SWG Tools checkout, read AGENTS.md, docs/npc-install.md and docs/npc-analysis.md. Confirm the actual checkout path and branch before editing. Useful source entry points include src/tre.ts, src/swgImport.ts, src/swgCharacter.ts, src/npc/validation.ts, src/npc/skeletalDetails.ts, src/npc/clothing.ts and src/npc/fitClothing.ts. Use docs/swgweb.md for offline staging. For changes to the editor follow its current test instructions.
 
 Use the target client and server sources to resolve uncertain behavior. Verify the local SIE and pre-CU source versions before using them as references. Inspect the target loader, native sample and writer together when formats disagree.
 
@@ -27,7 +27,7 @@ Some references are implicit or looked up at runtime. Resolve them by observing 
 
 ## Read-only preflight
 
-Run from a trusted SWG Studio checkout with its dependencies installed. The helper imports that checkout's src/tre.ts. It was tested with Node 24. Use the actual path to this skill when installed elsewhere.
+Run from a trusted SWG Tools checkout with its dependencies installed. The helper imports that checkout's src/tre.ts. It was tested with Node 24. Use the actual path to this skill when installed elsewhere.
 
 ~~~powershell
 node .agents/skills/swg-asset-authoring/scripts/audit.mjs proof/SGAP-Tailored/SGAP.tre proof/live-client/precu_live.cfg

@@ -47,7 +47,7 @@ type Clips=Awaited<ReturnType<typeof readClips>>
 export function planMotions(clips:Clips,model:Model,doc:Project){
   const file=(clips?.animations??[]).map((clip,i)=>({id:'clip:'+i,label:clip.name||'Clip '+(i+1)}))
   const keyed=model.entries.some(entry=>entry.type==='bone'&&Object.values(doc.items[entry.id].keys).some(track=>track&&Object.keys(track).length>1))
-  const made=bodyMotions.filter(m=>m.seconds).map(m=>({id:'made:'+m.id,label:m.label+' (Studio)'}))
+  const made=bodyMotions.filter(m=>m.seconds).map(m=>({id:'made:'+m.id,label:m.label+' (SWG Tools)'}))
   const sources:Source[]=[...file,...(keyed?[{id:'timeline',label:'Timeline'}]:[]),...made]
   const motions:Motions={},used=new Set<string>()
   // Exact names win over partial ones. A combat idle must not become the idle.

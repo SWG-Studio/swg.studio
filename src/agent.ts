@@ -57,8 +57,8 @@ const rounded=(values:Transform)=>Object.fromEntries(channels.map(c=>[c,values[c
 // Describe every tool in agent/tools.mjs, which is what agents see.
 export async function applyCommand(s: Session, {tool, args}: Pick<Command,'tool'|'args'|'by'>, review?:Review, file?:Blob) {
   const { doc, stage, frame } = s
-  if(stage.busy)throw Error('The studio is still working on the last picture. Try again in a moment.')
-  if(stage.baking)throw Error('Studio is baking a GLB. Try again after export.')
+  if(stage.busy)throw Error('The editor is still working on the last picture. Try again in a moment.')
+  if(stage.baking)throw Error('The editor is baking a GLB. Try again after export.')
   if(stage.exporting)throw Error('A movie is rendering. Try again after export.')
   const id = String(args.id)
   const entry = stage.entries.get(id)
@@ -323,7 +323,7 @@ export async function applyCommand(s: Session, {tool, args}: Pick<Command,'tool'
     }
     case 'auto_rig': {
       const asset=entry&&!item?.deleted ? riggable(s,entry.root) : undefined, mode=args.mode??'new'
-      if(!asset)throw Error('Choose a GLB model. Characters made in the studio are already rigged.')
+      if(!asset)throw Error('Choose a GLB model. Characters made in the editor are already rigged.')
       if(mode!=='new'&&mode!=='keep')throw Error('Unknown mode')
       if(mode==='keep'&&!stage.models.get(asset.id)!.entries.some(e=>e.type==='bone'))throw Error('This model has no bones yet. Use mode new.')
       if(rigger.busy)throw Error('Another model is being rigged. Poll get_auto_rig.')
@@ -452,7 +452,7 @@ export async function applyCommand(s: Session, {tool, args}: Pick<Command,'tool'
         preserveShaders:args.preserve_shaders!==false,rootMotion:args.root_motion===true
       })
       review({name:pack.name,blob:pack.blob})
-      return {manifest:pack.manifest,bytes:pack.blob.size,download:'Ready. The user saves it from the agent dialog in the studio.'}
+      return {manifest:pack.manifest,bytes:pack.blob.size,download:'Ready. The user saves it from the agent dialog in the editor.'}
     }
     case 'add_primitive':
       if (args.kind!=='Light' && !shapes.includes(args.kind as Shape)) throw new Error('Unknown shape')
@@ -626,7 +626,7 @@ export class AgentLink {
         if (status === 410) { this.session = ''; continue }
         if (status === 409) { this.session = ''; return this.set({ state: 'moved' }) }
         if (!this.link && (status === 404 || status === 405 || status === 501)) {
-          return this.set({ state: 'failed', error: 'This copy of the studio is hosted without the agent service. Run it with npm run dev, the desktop app or the Docker image.' })
+          return this.set({ state: 'failed', error: 'This copy of SWG Tools is hosted without the agent service. Run it with npm run dev, the desktop app or the Docker image.' })
         }
         if (!this.link && status) return this.set({ state: 'failed', error: (error as Error).message || 'The agent connection could not start.' })
         this.set({ state: 'retrying' })

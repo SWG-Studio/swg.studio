@@ -1,4 +1,4 @@
-// Private registry for a single Studio relay. The database is outside the static site.
+// Private registry for a single SWG Tools relay. The database is outside the static site.
 import {createRequire} from 'node:module'
 import {createHash,randomUUID,randomBytes,verify} from 'node:crypto'
 import {Resolver} from 'node:dns/promises'

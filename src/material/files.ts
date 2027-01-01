@@ -105,13 +105,13 @@ export async function readTextures(input: File[]): Promise<Found> {
 
 export type Saved = { surface: Surface, pictures: Pictures }
 export const extension = '.swgstudiomat'
-/** A material as one file that another studio can open. */
+/** A material as one file that another editor can open. */
 export function writeMaterial({ surface, pictures }: Saved) {
   const used = new Set(picturesOf(surface)), own = Object.fromEntries(Object.entries(pictures).filter(([id]) => used.has(id)))
   return new Blob([zipSync({ 'material.json': strToU8(JSON.stringify({ format: 'swgstudio-material-1', surface, pictures: own })) }, { level: 6 }) as Uint8Array<ArrayBuffer>], { type: 'application/zip' })
 }
 export async function readMaterial(file: Blob): Promise<Saved> {
-  const wrong = new Error('Choose a Studio material file.')
+  const wrong = new Error('Choose an SWG Tools material file.')
   try {
     const { 'material.json': text } = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: ({ name, originalSize }: { name: string, originalSize: number }) => name === 'material.json' && originalSize < 200e6 })
     const { format, surface, pictures } = JSON.parse(strFromU8(text))

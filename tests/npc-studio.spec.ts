@@ -15,7 +15,7 @@ test('library starts empty, handles bad archives and fits a narrow screen', asyn
   const models:string[] = []
   page.on('request', request => { if (/\/demo\/|\.glb($|\?)/i.test(request.url())) models.push(request.url()) })
   await page.goto('/')
-  const library = page.getByRole('dialog', { name: 'SWG Studio' })
+  const library = page.getByRole('dialog', { name: 'SWG Tools' })
   await expect(library.getByRole('heading')).toHaveText('Open or create a game asset')
   await expect(library.locator('input[type=file]:visible')).toHaveCount(0)
   expect(await library.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)

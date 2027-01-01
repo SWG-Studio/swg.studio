@@ -204,7 +204,7 @@ function compose(reference: Frame, render: Frame, result: Comparison) {
     difference.data.set([Math.min(255, v * 420), Math.max(0, v - .45) * 420, 45 * (1 - v) + 18, 255], i)
   }
   ctx.font = '600 14px Inter Variable, Inter, system-ui, sans-serif'
-  const panels = [['Reference', reference], ['Studio', render], ['Difference', difference]] as const
+  const panels = [['Reference', reference], ['SWG Tools', render], ['Difference', difference]] as const
   panels.forEach(([name, { data }], i) => {
     const x = pad + i * (width + pad)
     ctx.fillStyle = '#c9cbd8'

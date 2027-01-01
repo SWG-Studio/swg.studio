@@ -53,7 +53,7 @@ async function openFixture(page:Page){
     ['appearance/skeleton/hinge.skt',2,Buffer.from(files['hinge.skt']),false]
   ])
   await page.goto('/')
-  const library=page.getByRole('dialog',{name:'SWG Studio'})
+  const library=page.getByRole('dialog',{name:'SWG Tools'})
   await library.getByLabel('SWG archives').setInputFiles({name:'hinge.tre',mimeType:'application/octet-stream',buffer})
   await library.getByRole('button',{name:'Mesh parts'}).click()
   await library.getByLabel('Search SWG files').fill('hinge')

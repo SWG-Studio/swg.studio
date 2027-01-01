@@ -27,7 +27,7 @@ export function createServices({ fetch = globalThis.fetch, port = 47831 } = {}) 
     } catch (error) {
       starting = undefined
       return { error: error.code === 'EADDRINUSE'
-        ? 'Another program is using port ' + port + '. Close any other Studio or agent window and try again.'
+        ? 'Another program is using port ' + port + '. Close any other SWG Tools or agent window and try again.'
         : 'The agent connection could not start.' }
     }
   }

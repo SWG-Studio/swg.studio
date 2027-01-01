@@ -39,7 +39,7 @@ export class Human {
   private parts: Header['parts']
 
   constructor(header: Header, body: ArrayBuffer, readonly mask: ImageBitmap) {
-    if (header.version !== 1) throw new Error('Unsupported character files. Reload the studio.')
+    if (header.version !== 1) throw new Error('Unsupported character files. Reload the editor.')
     const read = <A>(name: string) => {
       const [kind, offset, length] = header.arrays[name]
       return new kinds[kind](body, offset, length) as A

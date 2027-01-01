@@ -4,15 +4,15 @@ import mcp from '../agent/mcp.mjs?raw'
 import tools from '../agent/tools.mjs?raw'
 import workflows from '../agent/workflows.mjs?raw'
 
-/** A Claude Desktop extension that already knows this studio's link. Opening the file installs it. */
+/** A Claude Desktop extension that already knows this editor's link. Opening the file installs it. */
 export function desktopExtension(link: string) {
   const manifest = {
-    manifest_version: '0.3', name: 'swg-studio', display_name: 'SWG Studio', version: '1.0.0',
-    description: 'See and edit the 3D scene that is open in SWG Studio.',
-    author: { name: 'SWG Studio' },
+    manifest_version: '0.3', name: 'swg-tools', display_name: 'SWG Tools', version: '1.0.0',
+    description: 'See and edit the 3D scene that is open in SWG Tools.',
+    author: { name: 'SWG Tools' },
     server: {
       type: 'node', entry_point: 'server/desktop-extension.mjs',
-      mcp_config: { command: 'node', args: ['${__dirname}/server/desktop-extension.mjs'], env: { SWG_STUDIO_LINK: link } },
+      mcp_config: { command: 'node', args: ['${__dirname}/server/desktop-extension.mjs'], env: { SWG_TOOLS_LINK: link } },
     },
     tools_generated: true,
     compatibility: { platforms: ['darwin', 'win32', 'linux'], runtimes: { node: '>=18.0.0' } },

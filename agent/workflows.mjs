@@ -1,4 +1,4 @@
-// Step-by-step guides that an agent reads with get_workflow. Each one uses the studio's own tools.
+// Step-by-step guides that an agent reads with get_workflow. Each one uses the editor's own tools.
 
 const parts = `# Describing a model with parts
 

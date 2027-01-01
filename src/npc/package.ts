@@ -34,12 +34,12 @@ export async function npcPackage(stem: string, title: string, files: NpcFiles, {
       Array.from(md5(crcTable), b => b.toString(16).padStart(2, '0')).join('') +
       '. Compare it with the active table before installation. The installer cannot verify your selected client build. Rebuild after an update. Do not stack registry patches.'
     : 'No registry included. Ask the server operator to merge the shared template into the active client template registry before a network spawn.'
-  const report = ['SWG Studio validation', title, detail, registration,
+  const report = ['SWG Tools validation', title, detail, registration,
     'Verified ' + total + ' TRE 0005 entries, CRC order, stored checksums and decompressed contents.',
     'Offline checks only. Test rendering, animations and server spawning on a matching staging client.',
     '', 'Archive contents', ...Object.keys(payload).sort()].join('\n')
   const readme = [
-    'SWG Studio | PRE-CU client installation', '',
+    'SWG Tools | PRE-CU client installation', '',
     'Use a test client. Close the client and launcher. Extract the entire ZIP into a separate folder.',
     'Read VALIDATION.txt and review Install-Npc.ps1 first. Never install a bundle from an untrusted source.',
     registration, '',

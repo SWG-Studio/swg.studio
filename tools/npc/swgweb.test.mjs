@@ -18,7 +18,7 @@ test('staging strips local build directories without losing Bevy shader source r
   assert.ok(result.endsWith('example\\src\\shader.rs'))
 })
 
-test('only an exported Studio rig uses its own motion filenames', () => {
+test('only an exported SWG Tools rig uses its own motion filenames', () => {
   const path = 'object/mobile/shared_visitor.iff'
   assert.equal(studioGaits(path, 'appearance/skeleton/all_b.skt', 'appearance/lat/all_m.lat'), undefined)
   assert.deepEqual(studioGaits(path, 'appearance/skeleton/visitor.skt', 'appearance/lat/visitor.lat'),
@@ -94,7 +94,7 @@ test('a production build without SWGWeb explains how to enable it', { skip: !fol
   assert.match(await page.locator('details').innerText(), /node tools\/npc\/stage-swgweb.mjs/)
 })
 
-test('real SWGWeb mounts a Studio TRE and resolves its character', { skip: !folder, timeout: 240000 }, async t => {
+test('real SWGWeb mounts an SWG Tools TRE and resolves its character', { skip: !folder, timeout: 240000 }, async t => {
   const files = (await readdir(folder)).filter(f => /[.]tre$/i.test(f)).map(f => resolve(folder, f))
   assert.ok(existsSync('public/swgweb/swg-studio.json'), 'Stage the Webclient first')
   const server = await createServer({ cacheDir: 'node_modules/.vite-swgweb', server: { host: '127.0.0.1', port: 5242, open: false, watch: null } })

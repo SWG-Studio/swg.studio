@@ -7,7 +7,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 const BASE: &str = "https://swg.tools/desktop/";
-const PRODUCT: &str = "SWG-Studio";
+const PRODUCT: &str = "SWG-Tools";
 const PUBLIC_KEY: Option<&str> = option_env!("TAURI_SIGNING_PUBLIC_KEY");
 
 #[derive(Default)]

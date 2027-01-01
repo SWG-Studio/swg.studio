@@ -50,8 +50,8 @@ export function viewsPrompt(sheet: Sheet) {
 }
 
 /** What to paste into an agent's chat. */
-export const buildRequest = 'Turn my drawing into a 3D character. My pictures and notes are in the character sheet of the studio. Call get_workflow with character_from_drawing and follow it.'
+export const buildRequest = 'Turn my drawing into a 3D character. My pictures and notes are in the character sheet of the editor. Call get_workflow with character_from_drawing and follow it.'
 export function fixRequest(found: { view: View, score?: number, hints: string[] }[]) {
-  return ['Bring the character in the studio closer to my drawings. Call get_workflow with character_from_drawing and start at the step about checking. The studio measured these differences:',
+  return ['Bring the character in the editor closer to my drawings. Call get_workflow with character_from_drawing and start at the step about checking. The editor measured these differences:',
     ...found.map(({ view, score, hints }) => `- ${nameOf(view)}: ${score === undefined ? 'the outline could not be measured' : `the outline matches ${score}%`}.${hints.map(hint => ' ' + hint).join('')}`)].join('\n')
 }

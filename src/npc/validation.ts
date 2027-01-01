@@ -272,7 +272,7 @@ function requireInstalled(path: string, library?: Installed) {
   requireThat(!library || library.has(path), 'Missing installed asset: ' + path)
 }
 
-/** Studio outfits are deliberately limited to mesh references. Existing client
+/** SWG Tools outfits are deliberately limited to mesh references. Existing client
  * CDFs may also contain game events, dyes and effects and stay external. */
 function checkOutfit(data: Bytes, library?: Installed) {
   requireThat(data.length <= 16_384, 'Oversized outfit CDF.')

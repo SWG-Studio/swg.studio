@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Read-only, from the SWG Studio project root with dependencies installed.
+// Read-only, from the SWG Tools project root with dependencies installed.
 import { openAsBlob, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'

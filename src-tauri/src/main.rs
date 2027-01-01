@@ -143,7 +143,7 @@ fn main() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("Unable to start Studio");
+        .expect("Unable to start SWG Tools");
     app.run(|app, event| {
         if matches!(event, tauri::RunEvent::Exit) {
             app.state::<services::Services>().shutdown();

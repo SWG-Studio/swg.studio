@@ -14,7 +14,7 @@ let loading: Promise<Library> | undefined
 /** Finger motion from the Handcraft library. See public/character/LICENSES.txt. */
 export function loadHands() {
   loading ??= unpack<Header>('hands.bin').then(({ header, body }) => {
-    if (header.version !== 1) throw new Error('Unsupported hand motions. Reload the studio.')
+    if (header.version !== 1) throw new Error('Unsupported hand motions. Reload the editor.')
     let at = 0
     const starts = header.takes.map(take => { const start = at; at += header.bones.length * 3 * take.frames; return start })
     return { header, starts, values: new Int16Array(body, 0, at) }

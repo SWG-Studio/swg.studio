@@ -3,7 +3,7 @@
 export const templatePath = /^object\/mobile\/shared_[a-z0-9_-]{1,120}\.iff$/
 export const maxArchive = 128 * 1024 * 1024
 
-// Studio names its own motion files differently from stock creature clips.
+// SWG Tools names its own motion files differently from stock creature clips.
 // Resolve those names only for the generated skeleton and animation table.
 export function studioGaits(path, body, table) {
   if (!templatePath.test(path)) return
@@ -23,7 +23,7 @@ export function appendArchive(base, file) {
   const rows = base.rows.length
     ? [...base.rows, { id: base.files.length, kind: 'tre', sku: 0, priority: 64, order: 65535 }]
     : []
-  return { files, rows, policy: base.policy + ' + SWG Studio' }
+  return { files, rows, policy: base.policy + ' + SWG Tools' }
 }
 
 export function placeResident(controller, display, npc) {
@@ -61,7 +61,7 @@ export function connectStudio() {
     if (npc || data?.state !== 'attach') return
     if (!(data.archive instanceof Blob) || data.archive.size < 36 || data.archive.size > maxArchive ||
         typeof data.path !== 'string' || !templatePath.test(data.path) || typeof data.name !== 'string') {
-      report('failed', 'Invalid NPC package. Rebuild the TRE in SWG Studio.')
+      report('failed', 'Invalid NPC package. Rebuild the TRE in SWG Tools.')
       return
     }
     const file = new File([data.archive], 'swg-studio-' + token + '.tre')
@@ -82,11 +82,11 @@ export function connectStudio() {
       report('rendered', npc.name + ' loaded in the offline scene.')
     }
   })
-  report('ready', 'Waiting for your SWG Studio package…')
+  report('ready', 'Waiting for your SWG Tools package…')
   return {
     async mount(reader, files, profile) {
       button.disabled = true
-      if (!npc) throw Error('Return to SWG Studio and launch the playtest again.')
+      if (!npc) throw Error('Return to SWG Tools and launch the playtest again.')
       const result = await reader.mount(files, { npcArchive: npc.file, profile }, { game: true })
       if (result.cancelled) return result
       try {

@@ -4,11 +4,11 @@
 
 ## Try a package
 
-1. In SWG Studio, open **Pack and test NPC**. Give the character a unique file name. Build a **Client install kit** or **New TRE**. Keep the results panel open.
+1. In SWG Tools, open **Pack and test NPC**. Give the character a unique file name. Build a **Client install kit** or **New TRE**. Keep the results panel open.
 2. Select **Test offline in SWGWeb**. Allow this site to open a new tab. Wait for the client to say it received the NPC.
 3. In SWGWeb, choose **Open folder** and select your installed Pre-CU game folder. For custom patch order, first select **Load profile** and choose your JSON or SharedFile CFG. The client adds the generated TRE separately. Leave your original game folder as it is.
 4. After **Game files ready**, pick the **Offline planet** and select **Play offline**. Name your temporary player and choose **Enter** for that planet.
-5. Look for the NPC by name close to the arrival point. Walk around it to inspect its proportions, pose, materials and idle movement. SWG Studio reports a successful load only after the Webclient accepts the actor. Close the game tab to end the test.
+5. Look for the NPC by name close to the arrival point. Walk around it to inspect its proportions, pose, materials and idle movement. SWG Tools reports a successful load only after the Webclient accepts the actor. Close the game tab to end the test.
 
 The temporary resident stays at the starting point. Server spawns, behavior, combat and dialogue require a separate [installation and server test](npc-install.md). A preview can use a new shared template directly before its CRC is registered for network play.
 
@@ -26,7 +26,7 @@ The temporary resident stays at the starting point. Server spawns, behavior, com
 
 Use a trusted, locally built **Galaxies Reborn Webclient**. Its web folder needs the stock entry page, JavaScript and CSS plus the browser renderer, world reader and archive worker in `pkg/`. Follow the Webclient build instructions, including the world build. The adapter targets the module layout at revision `f5cc713` and checks the integration points before writing. A different fork or a static glTF viewer does not provide these interfaces.
 
-From the SWG Studio repository, use Node.js 24.2 or newer.
+From the SWG Tools repository, use Node.js 24.2 or newer.
 
 ```sh
 npm ci
@@ -34,7 +34,7 @@ node tools/npc/stage-swgweb.mjs "/path/to/Webclient/web"
 npm run build
 ```
 
-Run staging before building the Docker image too. The normal web build copies the ignored `public/swgweb/` into `dist/swgweb/`. Keep it on the same origin as Studio at `/swgweb/` with JavaScript and WebAssembly MIME types. The source checkout and game installation stay untouched. Omit staging to use Studio without an offline client. Keep the Webclient build private unless you have permission to distribute it. Never include a game folder in public files or an image.
+Run staging before building the Docker image too. The normal web build copies the ignored `public/swgweb/` into `dist/swgweb/`. Keep it on the same origin as SWG Tools at `/swgweb/` with JavaScript and WebAssembly MIME types. The source checkout and game installation stay untouched. Omit staging to use SWG Tools without an offline client. Keep the Webclient build private unless you have permission to distribute it. Never include a game folder in public files or an image.
 
 The adapter disables the live gateway, keeps the browser's normal archive verification and checks that the new template resolves from the received TRE. It uses an ephemeral, same-origin BroadcastChannel. The fragment identifies the channel and is removed once the client opens. The editor sends the NPC archive, its display name and shared template path only. The game folder is selected separately in the client.
 
@@ -52,4 +52,4 @@ node --test tools/npc/swgweb.test.mjs
 
 Keep transfer, indexing and renderer results separate when reporting a playtest. A mounted archive confirms the shared template was found. A loaded resident confirms its actor was accepted. Neither verifies a server spawn.
 
-For an additional check with a full rebuilt character, set `NPC_TRE_DIR` to the folder containing the matching art, patch and core TREs and `NPC_TEST_PORT` to your trusted local SWG Studio port. With `SWG_ARCHIVES` and `SWG_RENDER=1` set as above, rerun the test. It opens the editor on loopback, changes a Rodian palette color, builds the client kit and verifies that SWGWeb accepts the new actor in the offline world.
+For an additional check with a full rebuilt character, set `NPC_TRE_DIR` to the folder containing the matching art, patch and core TREs and `NPC_TEST_PORT` to your trusted local SWG Tools port. With `SWG_ARCHIVES` and `SWG_RENDER=1` set as above, rerun the test. It opens the editor on loopback, changes a Rodian palette color, builds the client kit and verifies that SWGWeb accepts the new actor in the offline world.

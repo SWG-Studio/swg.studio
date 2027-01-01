@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 
 // Accept SKMG/0004 blocks from a matched pair of native glove and arm MGNs.
-// Return Studio coordinates (metres). Handedness is converted only here.
+// Return SWG Tools coordinates (metres). Handedness is converted only here.
 function vertices(mesh) {
   const names = mesh.one('XFNM').text().split('\0')
   const positions = mesh.one('POSN'), counts = mesh.one('TWHD'), data = mesh.one('TWDT')

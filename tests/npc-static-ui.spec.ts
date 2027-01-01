@@ -15,7 +15,7 @@ async function save(page:Page, button:string) {
 
 test('design a rigid asset, pack a native appearance and reopen it as a complete prop', async ({page})=>{
   await page.goto('/')
-  await dialog(page,'SWG Studio').getByRole('button',{name:/Build a prop or weapon/}).click()
+  await dialog(page,'SWG Tools').getByRole('button',{name:/Build a prop or weapon/}).click()
   await page.getByRole('button',{name:'Pack asset',exact:true}).click()
   const pack=dialog(page,'Pack static asset')
   const field=pack.getByLabel('File name')
@@ -45,7 +45,7 @@ test('design a rigid asset, pack a native appearance and reopen it as a complete
   expect(Object.keys(unzipSync(zip.data))).toEqual(expect.arrayContaining([apt,'appearance/lod/custom_prop.lod','appearance/mesh/custom_prop_l0.msh','appearance/mesh/custom_prop_l1.msh','appearance/mesh/custom_prop_l2.msh','shader/custom_prop.sht','texture/custom_prop.dds']))
   await page.keyboard.press('Escape')
   await page.getByTitle('TRE library',{exact:true}).first().click()
-  const library=dialog(page,'SWG Studio')
+  const library=dialog(page,'SWG Tools')
   await library.getByLabel('SWG archives').setInputFiles({name:tre.name,mimeType:'application/octet-stream',buffer:tre.data})
   await expect(library.getByRole('button',{name:'Props'})).toHaveAttribute('aria-pressed','true')
   await expect(library.getByRole('button',{name:/custom_prop\.apt/})).toBeVisible()
@@ -65,18 +65,18 @@ test('design a rigid asset, pack a native appearance and reopen it as a complete
 test('a missing weapon mesh is caught before import', async ({page})=>{
   const {blob}=await buildTre({'appearance/wp_test.apt':form('APT ',form('0000',chunk('NAME',strings(['appearance/mesh/missing.msh']))))})
   await page.goto('/')
-  const library=dialog(page,'SWG Studio')
+  const library=dialog(page,'SWG Tools')
   await library.getByLabel('SWG archives').setInputFiles({name:'sample.tre',mimeType:'application/octet-stream',buffer:Buffer.from(await blob.arrayBuffer())})
   await expect(library.getByRole('alert')).toContainText('missing.msh')
   await expect(library.getByRole('button',{name:'Open in editor'})).toBeDisabled()
 })
 
-test('original client weapon opens, stays in SWG Studio and packs as an independent appearance', async ({page})=>{
+test('original client weapon opens, stays in SWG Tools and packs as an independent appearance', async ({page})=>{
   const dir=process.env.NPC_ORIGINAL_TRE_DIR
   test.skip(!dir,'Set NPC_ORIGINAL_TRE_DIR to an original SWG client folder.')
   test.setTimeout(180000)
   await page.goto('/')
-  const library=dialog(page,'SWG Studio')
+  const library=dialog(page,'SWG Tools')
   await library.getByLabel('SWG game folder').setInputFiles(resolve(dir!))
   await library.getByRole('button',{name:'Weapons'}).click({timeout:60000})
   await library.getByLabel('Search SWG files').fill('appearance/wp_pistol_flechette.apt')

@@ -2,9 +2,9 @@
 
 # SWG Tools
 
-[SWG Tools](https://swg.tools/) is a collection of open-source tools for Star Wars Galaxies. Choose an app on the website to open it in SWG Studio. The 3D editor also runs on desktop.
+[SWG Tools](https://swg.tools/) is a collection of open-source tools for Star Wars Galaxies. Choose a workspace on the homepage to get started. The 3D editor also runs on desktop.
 
-Start with your game folder, a GLB conversion source or a Studio SWG rig ZIP. Game archives and starter characters are excluded from the distribution.
+Start with your game folder, a GLB conversion source or an SWG Tools rig ZIP. Game archives and starter characters are excluded from the distribution.
 
 ## Workspaces
 
@@ -16,17 +16,19 @@ One Docker image serves the launcher on `swg.tools` and all three apps on subdom
 - **Editable sandbox** uses the local archive reader and world decoder. Select a complete pre-CU TRE set, or select matching TREs with a JSON or CFG archive profile and any required TOCs. Choose a planet, click the map, then choose **Load region**. Use arrow keys to adjust the target. Click the loaded terrain or Alt-click a structure to place a prop or imported GLB. Shift-click a snapshot object to select it for copying. The editable view uses Three.js with a single ground texture and static snapshot meshes. It omits animated actors, water and foliage. Save a scene before changing regions.
 - **[Add your tool](tools/addons)** explains kit and feature PRs, the standalone Docker contract and agent instructions.
 
-Star Wars Galaxies Studio project files use `.swgs`. The 3D editor also accepts `.swgstudio` and `.etek` files containing compatible Studio project JSON.
+SWG Tools project files use `.swgs`. The 3D editor also accepts `.swgstudio` and `.etek` files containing compatible project JSON.
+
+If you move an editor to a different domain, export your projects and materials before switching. Browser storage and folder permissions are specific to each site. Reopen your saved files and choose your game folder once on the new site.
 
 In the editable sandbox, choose an object category or search by item name, file path or several words in any order. Try “house”, “rifle” or “red shirt”. Named color matches appear before optional clothing tints. The picker indexes standalone TRE directories, shows English labels when available and marks reference files separately. TOC-only volumes can supply scene data without exposing a searchable directory. Some templates lack a standalone model or require additional client files.
 
 ### World Builder
 
-Choose **Scan game folder** and select the folder that directly contains your TREs. You can also use **Find snapshots → Select TREs** to scan specific archives. Studio checks the local TRE directories, skips subfolders and lists each available planet alongside the archive supplying its snapshot, terrain and map. Click a planet to open it. Switch planets from the toolbar without scanning again.
+Choose **Scan game folder** and select the folder that directly contains your TREs. You can also use **Find snapshots → Select TREs** to scan specific archives. The editor checks the local TRE directories, skips subfolders and lists each available planet alongside the archive supplying its snapshot, terrain and map. Click a planet to open it. Switch planets from the toolbar without scanning again.
 
-After you open a planet from a game folder, World Builder remembers the folder and planet in this browser. On your next visit it reopens the original snapshot automatically if the browser still grants access. Otherwise choose **Reconnect** or reselect the folder. Studio checks filenames, sizes and modification times and reuses the index for unchanged archives. **Find snapshots → Forget folder** clears the saved reference and index without closing your current world. Save edits before leaving the page. The index contains no game files or unsaved edits.
+After you open a planet from a game folder, World Builder remembers the folder and planet in this browser. On your next visit it reopens the original snapshot automatically if the browser still grants access. Otherwise choose **Reconnect** or reselect the folder. The editor checks filenames, sizes and modification times and reuses the index for unchanged archives. **Find snapshots → Forget folder** clears the saved reference and index without closing your current world. Save edits before leaving the page. The index contains no game files or unsaved edits.
 
-Only `snapshot/<planet>.ws` is required to edit objects. Studio also loads `terrain/<planet>.trn` and `texture/ui_map_<planet>.dds` when available. Keep the rest of the client archives selected for 3D models and textures. The scan uses 3D Studio’s patch order for standalone TREs. For a custom load order or TOC-based client, choose the planet first and use **Open files** with the archives, profile and any required TOCs.
+Only `snapshot/<planet>.ws` is required to edit objects. The editor also loads `terrain/<planet>.trn` and `texture/ui_map_<planet>.dds` when available. Keep the rest of the client archives selected for 3D models and textures. The scan uses 3D Studio’s patch order for standalone TREs. For a custom load order or TOC-based client, choose the planet first and use **Open files** with the archives, profile and any required TOCs.
 
 **Open files** also accepts a loose `.ws` or `.trn`, or a TRE containing the selected planet snapshot or terrain. **Start empty** creates a new planet snapshot. Exporting it will replace an entire planet if installed, so open the original world to retain existing content.
 
@@ -64,7 +66,7 @@ Use [Connect Agent](docs/agent.md) in the active workspace to share a private li
 
 ## Create your first NPC
 
-1. Choose **TRE library → Choose game folder**. Pick the folder directly containing your client’s `.tre` files. Studio reads the archive index locally. Use **Choose TRE archives** for a manual selection. For a new design, choose **Design a character**.
+1. Choose **TRE library → Choose game folder**. Pick the folder directly containing your client’s `.tre` files. The editor reads the archive index locally. Use **Choose TRE archives** for a manual selection. For a new design, choose **Design a character**.
 2. In **Whole models**, search by name or path. Pick an NPC with **Outfit** to include installed clothing, or a base SAT and **Build outfit** to combine pieces. Choose **Open in editor**. Check **Source files** for meshes, skeletons, shape controls, textures and preview limits.
 3. Choose **Edit NPC**. In **Rigging**, expand a surface and open **Native palette** when available. Change a color, edit a pose or modify a shape. Save the project as `.swgs` to keep editing later. Reconnect matching archives after reloading to access the original files.
 4. Choose **Pack NPC**. Give the character a unique file name. Select a delivery format and, for SWG, an appearance option below.
@@ -106,7 +108,7 @@ The preview handles proxy, time scale, string, yaw, direction, speed, priority b
 
 **Last event** shows the latest animation message during playback. The preview and timeline dispatch `swg:animation-message` on the editor window. Its detail includes `name`, `frame`, `root`, `source` and `elapsedFrames`. Locomotion priority chooses which track supplies messages. Additive tracks also contribute messages. Scrubbing is silent.
 
-Studio samples at the project frame rate. Check blending, attachment placement and event timing in the target client. Network events, damage, inventory changes, audio, effects and playback scripts require the game runtime. Never execute an animation message as a command.
+The editor samples at the project frame rate. Check blending, attachment placement and event timing in the target client. Network events, damage, inventory changes, audio, effects and playback scripts require the game runtime. Never execute an animation message as a command.
 
 ## Edit a native file
 
@@ -144,13 +146,13 @@ The [asset installation guide](docs/npc-install.md#props-weapons-and-file-patche
 
 In the library, **Detail level** selects the geometry to edit. LOD 0 is the nearest view. Open **Source files** to inspect available levels, switching distances, collision and hardpoint names. Save your project and reconnect the same client archives when resuming native work.
 
-- **Existing weapon or prop** — **Pack asset → Preserve native levels, collision and shaders** keeps the original distance meshes, component hierarchy, attachment transforms and shader links. Whole-object transforms apply across levels. Studio stops if the change would invalidate an authored shape or external floor.
+- **Existing weapon or prop** — **Pack asset → Preserve native levels, collision and shaders** keeps the original distance meshes, component hierarchy, attachment transforms and shader links. Whole-object transforms apply across levels. The editor stops if the change would invalidate an authored shape or external floor.
 - **New or reshaped object** — **Game geometry** creates up to six detail levels with adjustable distances. Choose mesh, box, sphere or no collision. **Place or override hardpoints** shows the automatic positions. Select **Edit** to adjust one before export.
 - **Actor** — Use **Original SAT**, **Native materials** or **Replace DDS** to retain the installed rig. **Edited model** builds new LODs, bakes the current shape and generates a mobile collision footprint and attachment points where possible.
 
 See [native asset export and testing](docs/npc-install.md#native-detail-and-collision) for what each path preserves, when to rebuild and how to test a patch.
 
-## Work in SWG Studio
+## Work in SWG Tools
 
 Use **TRE library** for a complete actor or asset. **Model from parts** starts a prop or weapon. **Inspector** edits the selection and **Rigging** exposes bones, native shaders and animation events. Open **Source files** to review dependencies and the current LOD.
 
@@ -160,7 +162,7 @@ Use **TRE library** for a complete actor or asset. **Model from parts** starts a
 
 Compare your design with the [measurements from 13 client appearances](docs/npc-analysis.md). Keep the silhouette clear at game distance, preserve the native skeleton and UV seams when possible, and check armor edges, hair cutouts and tint masks in motion.
 
-- **SIE** helped identify the SMAT and SKMG layouts, customization factors and palette records. Studio has its own browser readers. SIE binaries and libraries are not required.
+- **SIE** helped identify the SMAT and SKMG layouts, customization factors and palette records. The editor has its own browser readers. SIE binaries and libraries are not required.
 - For a repaint, choose **Replace DDS → Save original DDS**. Use the [Blender DDS add-on](https://github.com/Galaxies-Reborn/Blender-DDS-Addon) or another texture editor. Match the original dimensions, DXT1/3/5 format and full mip chain. Preserve alpha when it stores a shine mask. Choose **Replacement DDS**, then build the kit.
 - For Maya, use **Source files → Save original files**. Preserve the tree under a local extract root. The [SWG Maya plug-in guide](https://github.com/janglesworthy/SWGMayaPlugin/blob/master/docs/HELP.md) covers SAT and MGN/LMG imports. Supply unresolved dependencies from the same client. Bring back a skinned GLB or [supported rig ZIP](docs/swg.md). A source ZIP contains original client data and is intended for local use.
 
@@ -175,7 +177,7 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5297
 ```
 
-For the offline client, run `npm run stage:swgweb -- "/path/to/Webclient/web"` before building. A plain checkout supports authoring and export and explains how to enable offline play. See [SWGWeb setup](docs/swgweb.md) and [deploying SWG Tools and the Studio apps](docs/coolify.md). Keep all client TREs outside the site and Docker build.
+For the offline client, run `npm run stage:swgweb -- "/path/to/Webclient/web"` before building. A plain checkout supports authoring and export and explains how to enable offline play. See [SWGWeb setup](docs/swgweb.md) and [deployment and subdomains](docs/coolify.md). Keep all client TREs outside the site and Docker build.
 
 ## Desktop builds
 

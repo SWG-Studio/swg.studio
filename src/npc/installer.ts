@@ -1,4 +1,4 @@
-// Generated for explicit execution by the client owner. This is never run by Studio.
+// Generated for explicit execution by the client owner. This is never run by SWG Tools.
 // Keep the script ASCII for Windows PowerShell 5.1. Preserve the original config bytes.
 export function installer(treName: string) {
   if (!/^studio_[a-z0-9_]{1,40}\.tre$/.test(treName)) throw Error('Invalid TRE name.')
@@ -18,7 +18,7 @@ foreach ($path in @($user,$source,$client,$live)) {
   if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked file $path" }
 }
 $newline = [Environment]::NewLine
-$lines = @('', ('# SWG Studio ' + $tre), '[SharedFile]', ('searchTree_00_49=' + $tre), '')
+$lines = @('', ('# SWG Tools ' + $tre), '[SharedFile]', ('searchTree_00_49=' + $tre), '')
 $suffix = [Text.Encoding]::ASCII.GetBytes(($lines -join $newline))
 if ($Remove) {
   foreach ($path in @($backup,$target)) {
@@ -42,7 +42,7 @@ if ($cfg -notmatch '(?im)^\s*\.include\s+"precu_live\.cfg"' -or $cfg -notmatch '
     $base -notmatch '(?im)^\s*maxSearchPriority\s*=\s*50\s*$' -or $local -match '(?im)^\s*maxSearchPriority\s*=') {
   throw 'Unsupported client config. See README.txt.'
 }
-if (($cfg + $newline + $base + $newline + $local) -match '(?im)^\s*(search(Tree|Path|TOC)_00_49\s*=|# SWG Studio )') { throw 'Priority 49 is in use. Check existing patches.' }
+if (($cfg + $newline + $base + $newline + $local) -match '(?im)^\s*(search(Tree|Path|TOC)_00_49\s*=|# SWG (?:Tools|Studio) )') { throw 'Priority 49 is in use. Check existing patches.' }
 if ([IO.File]::ReadAllBytes($user) -contains 0) { throw 'Use manual installation for a UTF-16 config.' }
 if ($PSCmdlet.ShouldProcess($root, "Back up user.cfg and install $tre")) {
   $stage = Join-Path $root ([IO.Path]::GetRandomFileName())

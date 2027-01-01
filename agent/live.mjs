@@ -2,7 +2,7 @@ import {createWorldRelay} from './world.mjs'
 import {createWorldAdmin} from './worldAdmin.mjs'
 // Live sessions. Several editors share one scene through a link, https://<studio>/live/<key>.
 // People open the link in a browser. Agents use the same link the way they use a private one:
-//   GET  <link>          the studio for a browser, a short guide for an agent
+//   GET  <link>          the editor for a browser, a short guide for an agent
 //   POST <link>          speak MCP
 //   POST <link>/<tool>   call a tool directly
 // Editors talk over a WebSocket at /live/socket. This service puts edits in one order, keeps
@@ -235,7 +235,7 @@ export function createLive() {
   function leave(session, member) {
     if (!session.members.delete(member.id)) return
     if (session.runner?.member === member) {
-      relay.close(session.runner.key, 'The person whose studio was running this left the session. Look at the scene, then try again.')
+      relay.close(session.runner.key, 'The person whose editor was running this left the session. Look at the scene, then try again.')
       session.runner = undefined
     }
     if (!session.members.size) session.emptied = Date.now()
@@ -251,7 +251,7 @@ export function createLive() {
   }
 
   function hello(member, message) {
-    if (message.version !== protocol) return member.send({ type: 'refused', reason: 'The studio was updated. Reload this page.' })
+    if (message.version !== protocol) return member.send({ type: 'refused', reason: 'SWG Tools was updated. Reload this page.' })
     const owner = typeof message.secret === 'string' && /^[a-f0-9]{64}$/.test(message.secret)
     const key = owner ? sessionKey(message.secret) : message.key
     if (typeof key !== 'string' || !/^[a-f0-9]{40}$/.test(key)) return member.send({ type: 'refused', reason: 'This is not a live session link.' })

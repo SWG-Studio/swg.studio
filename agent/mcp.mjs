@@ -5,7 +5,7 @@ import { workspaceGuide, prepare, workspaceTools } from './tools.mjs'
 
 export const modern = '2026-07-28'
 export const legacy = ['2025-11-25', '2025-06-18', '2025-03-26']
-export const serverInfo = { name: 'swg-studio', title: 'SWG Studio', version: '1.0.0' }
+export const serverInfo = { name: 'swg-tools', title: 'SWG Tools', version: '1.0.0' }
 const meta = 'io.modelcontextprotocol/'
 const capabilities = { tools: {} }
 

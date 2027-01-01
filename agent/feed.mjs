@@ -1,6 +1,6 @@
-// What agents are asked to do and what they do, as entries for the studio's chat box.
+// What agents are asked to do and what they do, as entries for the editor's chat box.
 export const update = 'share_update'
-export const nudge = 'The people in the studio can’t see your user’s instructions yet. Call share_update with the instruction you are working on.'
+export const nudge = 'The people in the editor can’t see your user’s instructions yet. Call share_update with the instruction you are working on.'
 const shown = ['id', 'kind', 'name', 'preset', 'motion', 'color', 'direction', 'workspace', 'channel', 'frame', 'look', 'focus', 'setup', 'move', 'target', 'program', 'axis']
 
 /** The few arguments that help a person understand a call. */

@@ -25,7 +25,7 @@ const verbs: Record<string, string> = {
   light_scene: 'Set up the lights', set_exploded_view: 'Changed the exploded view of', set_cutaway: 'Changed the cutaway', set_camera_motion: 'Set the camera motion', set_camera_key: 'Set a camera key',
   list_character_options: 'Read the character options', switch_workspace: 'Switched workspace',
 }
-/** One plain line about a call. The studio knows the names behind the ids. */
+/** One plain line about a call. The editor knows the names behind the ids. */
 function describe({ tool = '', args = {} }: Entry, s: Session) {
   const { id, focus, ...rest } = args
   const object = s.doc.items[String(id ?? focus)] ?? s.doc.materials[String(id)]

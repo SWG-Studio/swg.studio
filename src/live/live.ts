@@ -201,7 +201,7 @@ export class Live {
       this.socket = undefined
       this.unhost()
       if (this.state === 'ended' || this.state === 'failed' || this.state === 'off') return
-      if (!opened && !this.confirmed) return this.fail('The live session service did not answer. Check your connection, or that this copy of the studio runs with npm run dev or the Docker image.')
+      if (!opened && !this.confirmed) return this.fail('The live session service did not answer. Check your connection, or that this copy of SWG Tools runs with npm run dev or the Docker image.')
       this.set({ state: this.state === 'waiting' ? 'waiting' : 'retrying' })
       await wait(this.state === 'waiting' ? 3000 : 1000 + Math.random() * 1500)
       if (!this.socket && (this.state === 'retrying' || this.state === 'waiting')) this.connect()
@@ -569,7 +569,7 @@ export class Live {
     const { by = 'Agent', tool, args } = command
     // Let the user finish a drag first.
     for (let i = 0; i < 80 && (studio.stage.gizmo.dragging || studio.visitor); i++) await wait(100)
-    if (tool === 'auto_rig' && args.download === true && !await installed()) throw Error('Downloading the rigging model is up to the people here. Ask one of them to open Auto-rig in the studio once.')
+    if (tool === 'auto_rig' && args.download === true && !await installed()) throw Error('Downloading the rigging model is up to the people here. Ask one of them to open Auto-rig in the editor once.')
     this.show()
     let seat = this.seats.get(by)
     if (!seat) this.seats.set(by, seat = studio.seat())

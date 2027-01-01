@@ -115,7 +115,7 @@ export function LibraryDialog({s, initial, close, open, create, inspect}: {
     if (initial?.length) void link(initial)
     return () => { task.current?.abort(); dialog.close() }
   }, [])
-  return <dialog className="npc-library" aria-label="SWG Studio" ref={modal} aria-busy={!!busy}
+  return <dialog className="npc-library" aria-label="SWG Tools" ref={modal} aria-busy={!!busy}
     onCancel={e => { e.preventDefault(); if (!busy) close() }}
     onDragOver={e => { e.preventDefault(); e.stopPropagation(); hover(true) }}
     onDragLeave={() => hover(false)}
@@ -126,7 +126,7 @@ export function LibraryDialog({s, initial, close, open, create, inspect}: {
       if (entry?.isDirectory) void droppedFolder(entry as FileSystemDirectoryEntry).then(files=>link(files,true)).catch(e=>fail(problem(e)))
       else void link([...e.dataTransfer.files])
     }}>
-    <div className="npc-head"><img src="./mark.svg" alt=""/><strong>SWG Studio</strong><a href={toolsUrl} target="_blank" rel="noreferrer">swg.tools ↗</a>
+    <div className="npc-head"><img src="./mark.svg" alt=""/><strong>SWG Tools</strong><a href={toolsUrl} target="_blank" rel="noreferrer">swg.tools ↗</a>
       <button aria-label="Close library" disabled={!!busy} onClick={close}><X size={17}/></button>
     </div>
     <input ref={folder} type="file" aria-label="SWG game folder" hidden multiple onChange={e => {
@@ -146,7 +146,7 @@ export function LibraryDialog({s, initial, close, open, create, inspect}: {
       </div>
       {!library ? <>
         <button className={'npc-drop'+(over?' over':'')} disabled={!!busy} onClick={()=>folder.current?.click()}>
-          <FolderOpen size={27}/><span><strong>Choose game folder</strong><small>Select the folder containing your TREs. Studio links models, skeletons, clothing and textures across archives.</small></span><ArrowRight size={18}/>
+          <FolderOpen size={27}/><span><strong>Choose game folder</strong><small>Select the folder containing your TREs. The editor links models, skeletons, clothing and textures across archives.</small></span><ArrowRight size={18}/>
         </button>
         <button className="npc-choose-tre" disabled={!!busy} onClick={()=>input.current?.click()}><FileArchive size={17}/>Choose TRE archives</button>
       </> : <>

@@ -12,7 +12,7 @@ import { prepare, workspaceTools } from './tools.mjs'
 
 const MiB = 1024 * 1024
 const limits = { poll: 20000, idle: 45000, call: 50000, calls: 8, rooms: 1000, request: 2 * MiB, result: 16 * MiB, model: 128 * MiB, picture: 16 * MiB, transfers: 4 }
-const closed = 'SWG Studio is not open. Ask the user to open it, then try again. If it is open, they can copy a new link from Connect Agent.'
+const closed = 'SWG Tools is not open. Ask the user to open it, then try again. If it is open, they can copy a new link from Connect Agent.'
 const binary = 'model/gltf-binary'
 const exports = { glb: binary }
 
@@ -46,13 +46,13 @@ class Room {
     this.wake()
   }
   send(tool, args, file, by) {
-    if (this.commands.length >= limits.calls) throw new HttpError(429, 'The studio is still busy with earlier calls. Try again in a moment.')
+    if (this.commands.length >= limits.calls) throw new HttpError(429, 'The editor is still busy with earlier calls. Try again in a moment.')
     return new Promise((resolve, reject) => {
       const command = { id: randomUUID(), tool, args, file, by, resolve, reject }
       command.timer = setTimeout(() => {
         this.finish(command)
-        reject(new HttpError(504, command.sent ? 'The studio did not answer in time. Look at the scene before you retry.'
-          : 'The studio did not pick up this call. Nothing changed. Try again.'))
+        reject(new HttpError(504, command.sent ? 'The editor did not answer in time. Look at the scene before you retry.'
+          : 'The editor did not pick up this call. Nothing changed. Try again.'))
       }, limits.call)
       this.commands.push(command)
       this.wake()
@@ -165,7 +165,7 @@ export function createRelay({ loopback = false, live, administration } = {}) {
         const token=workspace==='world'&&parse(data)?.account
         const user=token&&administration?.openAgent(request,token)
         if (!room && rooms.size >= limits.rooms) throw new HttpError(503, 'Too many studios are connected. Try again later.')
-        room?.close('The studio was reloaded or opened in another tab. Look at the scene, then try again.')
+        room?.close('The editor was reloaded or opened in another tab. Look at the scene, then try again.')
         rooms.set(key, room = new Room(key))
         if(['home','scene','world'].includes(workspace))room.workspace=workspace
         if(user){
@@ -309,7 +309,7 @@ export function createRelay({ loopback = false, live, administration } = {}) {
       if (/^https?:/.test(origin ?? '') && new URL(origin).host !== request.headers.host) throw new HttpError(403, 'Untrusted origin.')
       if (name) return await call(request, response, to, name, url.searchParams)
       if (request.method === 'POST') return await protocol(request, response, to)
-      // The same live link opens the studio for a person.
+      // The same live link opens the editor for a person.
       if (to.live && request.method === 'GET' && (request.headers['sec-fetch-dest'] === 'document' || request.headers.accept?.startsWith('text/html'))) {
         const [, , key, slash] = url.pathname.split('/')
         return reply(response, 302, undefined, { Location: (slash === undefined ? '../' : '../../') + '#live=' + key })
@@ -333,7 +333,7 @@ export function createRelay({ loopback = false, live, administration } = {}) {
     else if (section === 'agent' && key === 'editor' && !rest.length) void editor(request, response, name)
     else if (section === 'live' && /^[a-f0-9]{40}$/.test(key ?? '') && name === 'blob' && rest.length === 1) void live.blob(request, response, key, rest[0], url)
     else if (/^[a-f0-9]{40}$/.test(key ?? '') && !rest.length) void agent(request, response, section === 'live' ? live.target(key) : direct(key), name, url)
-    else reply(response, 404, { error: 'This is not a studio link. Ask the user to copy it again.' })
+    else reply(response, 404, { error: 'This is not an SWG Tools link. Ask the user to copy it again.' })
     return true
   }
   return Object.assign(handler, {

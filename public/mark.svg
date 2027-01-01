@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <title>SWG Studio</title>
+  <title>SWG Tools</title>
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
       <stop stop-color="#060e1e"/><stop offset="1" stop-color="#14233c"/>

@@ -1,29 +1,38 @@
 import {test,expect,type Page} from '@playwright/test'
 import {readFile} from 'node:fs/promises'
 
-test('Tools launcher links to three independent workspaces', async({page,baseURL})=>{
+test('SWG Tools links to the live repository and three independent workspaces', async({page,baseURL})=>{
   const root=new URL(baseURL!)
   root.hostname='localhost'
   await page.goto(root.href)
+  await expect(page).toHaveTitle('SWG Tools · Star Wars Galaxies')
+  const banner=page.getByRole('img',{name:'SWG Tools'})
+  await expect(banner).toBeVisible()
+  await expect.poll(()=>banner.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0)
+  const repo='https://github.com/SWG-Tools/swg.tools'
+  for(const [name,path] of [['GitHub',''],['Agent guide','/blob/live/docs/agent.md'],['public-domain license','/blob/live/LICENSE'],['Contribute on GitHub','/pulls']]){
+    await expect(page.getByRole('link',{name,exact:true})).toHaveAttribute('href',repo+path)
+  }
   for(const [title,prefix] of [['World Builder','world'],['3D Studio','3d'],['Scene Builder','scene']]){
     await expect(page.getByRole('link',{name:new RegExp(title)})).toHaveAttribute('href',root.href.replace('localhost',prefix+'.localhost'))
   }
-  await expect(page.getByRole('link',{name:/Add your tool/})).toHaveAttribute('href','https://github.com/SWG-Tools/swg.tools/tree/live/tools/addons')
+  await expect(page.getByRole('link',{name:/Add your tool/})).toHaveAttribute('href',repo+'/tree/live/tools/addons')
   await expect(page.getByRole('link',{name:/HD texture renderer/})).toHaveAttribute('href','https://github.com/SWG-Tools/hd-rerender')
   await page.getByRole('link',{name:/World Builder/}).click()
+  await expect(page).toHaveTitle('World Builder · SWG Tools')
   await expect(page.getByLabel('Planet overview')).toBeVisible()
   await page.getByRole('link',{name:'SWG Tools'}).click()
   await page.setViewportSize({width:375,height:800})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
 })
 
-test('SWG Tools launches Studio apps on their own origins and keeps legacy links',async({page,baseURL})=>{
+test('SWG Tools launches the swg.studio workspaces and keeps legacy links',async({page,baseURL})=>{
   const preview=new URL(baseURL!)
   preview.hostname='127.0.0.1'
   // Serve the local build on the production hostnames without contacting the live site.
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url())
-    if(!/^(?:(?:www|world|3d|scene)\.)?swg\.(tools|studio)$/.test(url.hostname) ||
+    if(!/^(?:(?:www|world|3d|scene|admin)\.)?swg\.(tools|studio)$/.test(url.hostname) ||
         url.pathname.startsWith('/assetviewer/'))return route.abort()
     await route.fulfill({response:await page.request.get(preview.origin+url.pathname+url.search)})
   })
@@ -39,7 +48,7 @@ test('SWG Tools launches Studio apps on their own origins and keeps legacy links
     await expect(card).toHaveAttribute('href',url)
     await card.click()
     await expect(page).toHaveURL(url)
-    await expect(page).toHaveTitle(title+' · SWG Studio')
+    await expect(page).toHaveTitle(title+' · SWG Tools')
     await expect(page.locator('link[rel="icon"]')).not.toHaveAttribute('href',favicon!)
     const back=page.getByRole('link',{name:id==='3d'?/swg\.tools/:/SWG Tools/})
     await expect(back).toHaveAttribute('href',home)
@@ -47,6 +56,10 @@ test('SWG Tools launches Studio apps on their own origins and keeps legacy links
   }
   await page.goto('https://world.swg.tools/?planet=naboo')
   await expect(page).toHaveURL('https://world.swg.studio/?planet=naboo')
+  await page.goto('https://admin.swg.tools/')
+  await expect(page).toHaveURL('https://admin.swg.studio/')
+  await expect(page).toHaveTitle('Server administration · SWG Tools')
+  await expect(page.getByRole('link',{name:'SWG Tools'})).toHaveAttribute('href',home)
   await page.goto(home+'?rig=1#example')
   await expect(page).toHaveURL('https://3d.swg.studio/?rig=1#example')
 })
@@ -58,6 +71,7 @@ test('game scenes use the viewer protocol and unload when leaving',async({page,b
       <script>onmessage=e=>document.body.dataset.event=e.data.type+e.data.mode</script>`
   }))
   await page.goto(baseURL!.replace('3d.localhost','scene.localhost'))
+  await expect(page).toHaveTitle('Scene Builder · SWG Tools')
   const frame=page.locator('iframe')
   await expect(frame).toHaveAttribute('src',/spot=theed/)
   await page.getByLabel('Render mode').selectOption('2')

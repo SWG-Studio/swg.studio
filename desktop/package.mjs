@@ -44,7 +44,7 @@ async function build() {
   if (process.platform === 'win32') {
     // Only include the release executable and the clean staging directory.
     const zip = resolve('release', name.replace(/\.exe$/, '.zip'))
-    execFileSync('tar.exe', ['-a', '-c', '-f', zip, '-C', resolve(folder, '../..'), 'swg-studio.exe',
+    execFileSync('tar.exe', ['-a', '-c', '-f', zip, '-C', resolve(folder, '../..'), pkg.name + '.exe',
       '-C', resolve('src-tauri'), 'resources'], { stdio: 'inherit' })
     console.log('Created ' + zip)
   }

@@ -146,7 +146,7 @@ async function openWardrobeFixture(page: Page, dressed = false) {
     'appearance/pants_missing.sat': model(['appearance/mesh/missing.lmg']),
   })
   await page.goto('/')
-  const library = page.getByRole('dialog', { name: 'SWG Studio' })
+  const library = page.getByRole('dialog', { name: 'SWG Tools' })
   await library.getByLabel('SWG archives').setInputFiles({
     name: 'dress.tre', mimeType: 'application/octet-stream', buffer: Buffer.from(await tre.blob.arrayBuffer()),
   })
@@ -213,7 +213,7 @@ test('edit an installed Pre-CU outfit and save the remaining pieces in order wit
   test.setTimeout(180000)
   const archives = (await readdir(directory!)).filter(f => /\.tre$/i.test(f)).map(f => resolve(directory!, f))
   await page.goto('/')
-  const library = page.getByRole('dialog', { name: 'SWG Studio' })
+  const library = page.getByRole('dialog', { name: 'SWG Tools' })
   await library.getByLabel('SWG archives').setInputFiles(archives)
   await library.getByLabel('Search SWG files').fill('object/mobile/shared_dressed_ackbar.iff')
   await library.getByRole('button', { name: 'Edit outfit' }).click()
@@ -241,7 +241,7 @@ test('a custom outfit reproduces the installed Pre-CU clothing geometry and save
   test.setTimeout(180000)
   const archives = (await readdir(directory!)).filter(f => /\.tre$/i.test(f)).map(f => resolve(directory!, f))
   await page.goto('/')
-  const library = page.getByRole('dialog', { name: 'SWG Studio' })
+  const library = page.getByRole('dialog', { name: 'SWG Tools' })
   await library.getByLabel('SWG archives').setInputFiles(archives)
   const base = 'appearance/ackbar.sat'
   await library.getByLabel('Search SWG files').fill(base)
@@ -269,7 +269,7 @@ for (const [name, base, generators, bones, triangles] of [
   test.setTimeout(180000)
   const archives = (await readdir(directory!)).filter(f => /\.tre$/i.test(f)).map(f => resolve(directory!, f))
   await page.goto('/')
-  const library = page.getByRole('dialog', { name: 'SWG Studio' })
+  const library = page.getByRole('dialog', { name: 'SWG Tools' })
   await library.getByLabel('SWG archives').setInputFiles(archives)
   const path = 'object/mobile/shared_dressed_' + name + '.iff'
   await library.getByLabel('Search SWG files').fill(path)

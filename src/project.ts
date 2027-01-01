@@ -379,7 +379,7 @@ const pictures = new WeakSet<object>()
 export function validate(project: Project) {
   const validNumber = (n: number) => typeof n === 'number' && Number.isFinite(n)
   const vector = (v: Vec) => Array.isArray(v) && v.length === 3 && v.every(validNumber)
-  const error = new Error('Invalid SWG Studio project file.')
+  const error = new Error('Invalid SWG Tools project file.')
   if (project?.format !== 'swgstudio-1' || !Array.isArray(project.assets) || typeof project.name !== 'string'
     || !Number.isInteger(project.duration) || project.duration < 1 || project.duration > 100000
     || !validNumber(project.fps) || project.fps < 1 || project.fps > 240

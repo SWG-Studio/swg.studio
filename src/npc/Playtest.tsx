@@ -32,7 +32,7 @@ export function Playtest({ archive, name, path }: PlaytestProps) {
   const issue = !size ? 'Build the NPC package to test it here.'
     : !path || !template.test(path) ? 'The package needs a shared mobile template.'
     : size > maxArchive ? 'Reduce the TRE to 128 MiB or less for a local playtest.'
-    : !window.isSecureContext || typeof BroadcastChannel === 'undefined' ? 'Open SWG Studio over HTTPS or localhost for a private playtest.'
+    : !window.isSecureContext || typeof BroadcastChannel === 'undefined' ? 'Open SWG Tools over HTTPS or localhost for a private playtest.'
     : available === false ? 'This installation needs the offline SWGWeb client.'
     : !available ? 'Checking for the offline client…' : ''
 
@@ -88,7 +88,7 @@ export function Playtest({ archive, name, path }: PlaytestProps) {
     </button>
     <p role="status">{issue || status || 'Open your game folder in the new tab, select Play offline and enter a planet. Your NPC appears nearby.'}</p>
     {available === false && <details><summary>Set up SWGWeb</summary>
-      <p>Ask the host to stage a built Galaxies Reborn Webclient. From the SWG Studio folder, run <code>node tools/npc/stage-swgweb.mjs "path/to/Webclient/web"</code> and rebuild the app. You can still save your TRE.</p>
+      <p>Ask the host to stage a built Galaxies Reborn Webclient. From the SWG Tools folder, run <code>node tools/npc/stage-swgweb.mjs "path/to/Webclient/web"</code> and rebuild the app. You can still save your TRE.</p>
     </details>}
   </section>
 }

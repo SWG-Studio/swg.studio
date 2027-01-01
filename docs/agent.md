@@ -1,4 +1,4 @@
-# Connect an agent to SWG Studio
+# Connect an agent to SWG Tools
 
 An agent such as Claude Code, Codex or Cursor can look at the scene you have open, edit it and check its own work while you watch.
 
@@ -34,7 +34,7 @@ Use these in World Builder’s planet or terrain view. The user opens the local 
 
 | Tool | Usage |
 | --- | --- |
-| `get_terrain` | Inspect availability, shader family IDs, water table IDs, levels, enabled state and Studio layer count. |
+| `get_terrain` | Inspect availability, shader family IDs, water table IDs, levels, enabled state and SWG Tools layer count. |
 | `sample_height` | Read elevation at `east`, `north`. |
 | `sculpt_terrain` | Set `mode` to `raise`, `lower`, `flatten` or `smooth`. Supply `east`, `north`, `radius` (2–512 m) and optional `feather` (0–1). Set `amount` to positive meters for raise/lower or absolute elevation for flatten. Smooth uses sampled neighbors. |
 | `paint_texture` | Pass `east`, `north`, `radius`, optional `feather` and a numeric `family` from the current planet. |
@@ -69,13 +69,13 @@ An agent needs to be able to run commands to use a pasted link. For other apps, 
 
 | App | What the button does |
 | --- | --- |
-| Claude | Opens the **Add custom connector** form with the link filled in. Appears when the studio is served over HTTPS. |
+| Claude | Opens the **Add custom connector** form with the link filled in. Appears when the editor is served over HTTPS. |
 | Claude Desktop | Downloads an extension. Open the file to install it. |
-| Claude Code, Codex | Copies the command that adds the studio. Run it once in a terminal. |
+| Claude Code, Codex | Copies the command that adds SWG Tools. Run it once in a terminal. |
 | Cursor, VS Code | Opens the app and asks you to approve the server. |
 | Another app | Copies MCP settings to paste into the app's configuration. |
 
-The studio remembers a link after an agent has used it or you have copied it. The next time you open the studio in the same browser, it reconnects by itself. **Disconnect and retire this link** ends access for good and the next link is a new one.
+World Builder creates a fresh invite for each connection. Other workspaces remember a link after an agent has used it or you have copied it. Opening the same workspace in that browser reconnects it automatically. **Disconnect and retire this link** ends access for good and the next link is a new one.
 
 ## Work with native animation
 

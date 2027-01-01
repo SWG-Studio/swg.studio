@@ -17,7 +17,7 @@ use tauri::{
 const MAX_REQUEST: usize = 128 * 1024 * 1024 + 64 * 1024;
 const MAX_RESPONSE: usize = 512 * 1024 * 1024;
 const UNAVAILABLE: &str =
-    "Desktop services could not start. Reinstall Studio or rebuild its desktop services.";
+    "Desktop services could not start. Reinstall SWG Tools or rebuild its desktop services.";
 const DISCONNECTED: &str = "The desktop service stopped. Try again.";
 
 type Replies = Arc<Mutex<HashMap<u32, mpsc::Sender<Vec<u8>>>>>;

@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "SWG Studio",
+  "productName": "SWG Tools",
   "version": "../package.json",
   "plugins": { "updater": { "pubkey": "" } },
   "identifier": "studio.swg.editor",

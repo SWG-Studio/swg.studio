@@ -1,13 +1,15 @@
 import type { GraphName, Manifest } from './packing'
 import { Packer } from './packing'
+import { databaseName } from '../browserDatabase'
 
 /** Changes when the packed layout or the checkpoint does. */
 const version = 'skintokens-1'
 const names: GraphName[] = ['shape', 'surface', 'bones', 'weights', 'writer']
 
-function database<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>) {
+async function database<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>) {
+  const name = await databaseName('Models')
   return new Promise<T>((resolve, reject) => {
-    const open = indexedDB.open('SWG Studio-Models', 1)
+    const open = indexedDB.open(name, 1)
     open.onupgradeneeded = () => open.result.createObjectStore('files')
     open.onerror = () => reject(open.error)
     open.onsuccess = () => {
@@ -50,7 +52,7 @@ export async function install(manifest: Manifest, report: (done: number, total: 
       if (!response.ok || !response.body) {
         await response.body?.cancel()
         // Waiting does not bring back a file that moved or is not allowed.
-        if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) throw new Error(`The rigging model could not be found on Hugging Face (status ${response.status}). Update the studio, then try again.`)
+        if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) throw new Error(`The rigging model could not be found on Hugging Face (status ${response.status}). Update the editor, then try again.`)
         throw new Error('Hugging Face answered with status ' + response.status)
       }
       // A whole file starts at its first byte, so skip what is not needed.

@@ -200,7 +200,7 @@ export class Stage {
   private shadowTargets: { mesh: T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>, object: T.Object3D, offset: T.Vector3, radius: number, opacity: number }[] = []
 
   constructor(public canvas: HTMLCanvasElement) {
-    // The studio backdrop is opaque. Keyed live output composites its solid
+    // The editor backdrop is opaque. Keyed live output composites its solid
     // color behind a transparent avatar after the renderer's tone mapping.
     this.renderer = new T.WebGPURenderer({ canvas, antialias: true, alpha: true,
       forceWebGL: new URLSearchParams(location.search).has('webgl') })

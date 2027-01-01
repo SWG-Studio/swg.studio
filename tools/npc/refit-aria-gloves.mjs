@@ -11,7 +11,7 @@ if (!input || !output || !sources.length || ![input, output, ...sources].every(p
   process.exit(2)
 }
 
-// Load the same TypeScript readers and writer as Studio without a listener.
+// Load the same TypeScript readers and writer as SWG Tools without a listener.
 const vite = await createServer({
   configFile: false, server: { middlewareMode: true, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true }

@@ -18,7 +18,7 @@ export function adapt(file, text) {
   const patch = (match, replacement) => { text = replaceOne(text, match, replacement, file) }
   if (file === 'index.html') {
     text = text.replaceAll('./galaxiesreborn.png', '../mark.svg').replace('image/png', 'image/svg+xml')
-    text = text.replace('alt="Galaxies Reborn"', 'alt="SWG Studio"')
+    text = text.replace('alt="Galaxies Reborn"', 'alt="SWG Tools"')
   } else if (file.endsWith('.css')) {
     text = text.replaceAll('url(./galaxiesreborn.png)', 'url(../mark.svg)')
       .replace('url(./starport.png) center/100% 100%', 'radial-gradient(ellipse at 70% 60%,#194464,#040e1c 68%)')

@@ -248,7 +248,7 @@ export class Writer {
   }
 
   finish(){
-    const doc:Fields={asset:{version:'2.0',generator:'SWG Studio'},scene:0,scenes:[{nodes:this.roots}],
+    const doc:Fields={asset:{version:'2.0',generator:'SWG Tools'},scene:0,scenes:[{nodes:this.roots}],
       nodes:this.nodes,meshes:this.meshes,materials:this.materials,bufferViews:this.views,accessors:this.accessors,
       buffers:[{byteLength:this.size}]}
     for(const [key,arr] of Object.entries({skins:this.skins,textures:this.textures,images:this.images,

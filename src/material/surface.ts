@@ -39,7 +39,7 @@ export const patterns = {
 } as const satisfies Record<string, { name: string, colors?: readonly [string, string] }>
 export type PatternKind = keyof typeof patterns
 export const colorsOf = (kind: PatternKind) => (patterns[kind] as { colors?: readonly [string, string] }).colors
-/** A texture that the studio draws itself. It repeats without a seam. */
+/** A texture that the editor draws itself. It repeats without a seam. */
 export type Pattern = { kind: PatternKind, seed?: number, variation?: number, colors?: [string, string], plain?: boolean }
 /** Textures that are worked out from one picture. */
 export type Photo = { image: string, seamless?: boolean, even?: number, gloss?: number }

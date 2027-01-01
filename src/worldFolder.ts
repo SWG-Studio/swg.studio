@@ -1,4 +1,5 @@
 import {planets} from './sceneProject'
+import {databaseName} from './browserDatabase'
 import {indexTreDirectories,type TreDirectories,type TreLocation} from './treIndex'
 
 export type GameDirectory=FileSystemDirectoryHandle & {
@@ -11,9 +12,10 @@ type WorldIndex=Map<string,{snapshot:TreLocation,terrain?:TreLocation,map?:TreLo
 export type SnapshotScan={volumes:File[],worlds:WorldIndex,warnings:string[],folder?:Folder}
 
 // Persist one read-only handle and the filtered offsets. File objects stay in this tab.
-export function recentWorld(value?:RecentWorld|null){
+export async function recentWorld(value?:RecentWorld|null){
+  const name=await databaseName('World')
   return new Promise<RecentWorld|undefined>((resolve,reject)=>{
-    const request=indexedDB.open('SWG Studio-World',1)
+    const request=indexedDB.open(name,1)
     request.onupgradeneeded=()=>request.result.createObjectStore('folders')
     request.onerror=()=>reject(request.error)
     request.onsuccess=()=>{

@@ -188,7 +188,7 @@ export class BoneBake {
       // At a joint seam the blended skin matrix changes every frame.
       // Convert the complete shape + physics offset through that matrix.
       if(this.blended.has(i))this.expressions!.add(offset,this.expressions!.deltas.get(i)!,frame)
-      // Also allow converting a previously baked Studio GLB into a bone clip.
+      // Also allow converting a previously baked SWG Tools GLB into a bone clip.
       if(this.reserved&&active&&shapes){
         for(let k=active.length-this.reserved;k<active.length;k++)if(active[k]&&shapes[k])
           offset.addScaledVector(work.fromBufferAttribute(shapes[k],i),active[k])

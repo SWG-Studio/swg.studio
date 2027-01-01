@@ -17,7 +17,7 @@ import {buildTre,readTre,treFile,type Tre,type TreEntry} from './tre'
 import {useWorkspace,useAgentAccount} from './workspaceBridge'
 import WorldAccount from './WorldAccount'
 import {engines,liveSnapshot,useWorldServer,type LiveProp} from './worldServer'
-import {repo,studioUrl} from './links'
+import {repo,workspaceUrl} from './links'
 import './world.css'
 
 type Frame={data:Uint8Array,selection?:number,terrain?:Uint8Array,terrainChanged?:boolean}
@@ -398,12 +398,12 @@ export default function WorldBuilder(){
         {server.code&&<><code>{server.code}</code><button onClick={()=>void navigator.clipboard.writeText(server.code).catch(()=>fail('Copy the code manually.'))}>Copy code</button></>}
         <small>Enter this code in the approved server console within three minutes.</small></>:<>
         <strong>Private development realms</strong>
-        <small>Core3 · SWG Source · Bevy. Requires a registered operator and running Studio add-on.</small>
+        <small>Core3 · SWG Source · Bevy. Requires a registered operator and running SWG Tools add-on.</small>
         <button className="accent" disabled={!!busy||!server.canPair} onClick={()=>attempt(beginPair)}>Request pairing</button>
         {server.error&&<span role="alert">{server.error}</span>}
       </>}
       <a href={repo+'/blob/live/docs/private-worlds.md'} target="_blank" rel="noreferrer">Operator guide ↗</a>
-      <a href={studioUrl('admin')} target="_blank" rel="noreferrer">Server admin ↗</a>
+      <a href={workspaceUrl('admin')} target="_blank" rel="noreferrer">Server admin ↗</a>
       {(server.connecting||grant)&&<button disabled={!!busy} onClick={()=>server.disconnect()}>{grant?'Disconnect':'Cancel'}</button>}
     </section>}
     {terrainMode&&surface&&terrain?<TerrainPanel key={planet+source} terrain={surface} bytes={terrain} sample={sample} view={view}

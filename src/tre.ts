@@ -48,7 +48,7 @@ export function md5(data:Uint8Array){
 
 const bytes=async(blob:Blob,start:number,length:number)=>new Uint8Array(await blob.slice(start,start+length).arrayBuffer())
 function inflate(data:Uint8Array,compressor:number,length:number){
-  if(compressor!==0&&compressor!==2)throw Error('This TRE uses a compression type Studio cannot read.')
+  if(compressor!==0&&compressor!==2)throw Error('This TRE uses a compression type the editor cannot read.')
   const out=compressor?unzlibSync(data,{out:new Uint8Array(length)}):data
   if(out.length!==length)throw Error('This TRE is damaged.')
   return out
@@ -61,7 +61,7 @@ export async function readTre(blob:Blob,options:{skipDigests?:boolean,filter?:(p
   if(String.fromCharCode(...header.slice(0,4))!==magic)throw Error('Choose a Star Wars Galaxies .tre file.')
   const version=String.fromCharCode(...header.slice(4,8))
   if(version!=='4000'&&version!=='5000')
-    throw Error('This TRE is version '+version.split('').reverse().join('')+' or encrypted. Studio can add to versions 0004 and 0005. Create a new TRE instead.')
+    throw Error('This TRE is version '+version.split('').reverse().join('')+' or encrypted. The editor can add to versions 0004 and 0005. Create a new TRE instead.')
   const [count,start,packing,packed,namePacking,namePacked,nameSize]=Array.from({length:7},(_,i)=>view.getUint32(8+i*4,true))
   const tableSize=packing?packed:count*entrySize,namesSize=namePacking?namePacked:nameSize
   if(count>1e6||nameSize>2**28||start+tableSize+namesSize>blob.size)throw Error('This TRE is damaged.')

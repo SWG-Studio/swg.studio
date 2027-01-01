@@ -111,7 +111,7 @@ export async function writeGLB(project:Project,sources:Map<string,Model>,world:T
     }))
   }
   const finish=preservePaint(exporter,assets,models)
-  const animations=tracks.length?[new T.AnimationClip(player?'Full body':'Studio',player?.take.seconds??-1,tracks)]:[]
+  const animations=tracks.length?[new T.AnimationClip(player?'Full body':'SWG Tools',player?.take.seconds??-1,tracks)]:[]
   const data=await exporter.parseAsync(scene,{binary:true,onlyVisible:true,trs:true,animations})
   signal?.throwIfAborted()
   const glb=await finish(data as ArrayBuffer)

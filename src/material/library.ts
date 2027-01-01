@@ -1,11 +1,13 @@
 // The person's own materials. They stay in this browser, for every project.
 import type { Saved } from './files'
+import { databaseName } from '../browserDatabase'
 
 export type Mine = Saved & { id: string, swatch: string }
 
-function store<R>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<R>) {
+async function store<R>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<R>) {
+  const name = await databaseName('Materials')
   return new Promise<R>((resolve, reject) => {
-    const open = indexedDB.open('SWG Studio-Materials', 1)
+    const open = indexedDB.open(name, 1)
     open.onupgradeneeded = () => open.result.createObjectStore('materials', { keyPath: 'id' })
     open.onerror = () => reject(open.error)
     open.onsuccess = () => {

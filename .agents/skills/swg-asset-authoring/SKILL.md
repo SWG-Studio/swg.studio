@@ -1,6 +1,6 @@
 ---
 name: swg-asset-authoring
-description: Design, adapt, package and verify Star Wars Galaxies assets against a specific client build. Use for SWG NPCs, wearables, hair, weapons, mounts, creatures, props, native materials, TRE patches, template integration and game fidelity reviews, especially SWG Studio and pre-CU. Skip generic GLB or avatar work unless SWG compatibility is requested.
+description: Design, adapt, package and verify Star Wars Galaxies assets against a specific client build. Use for SWG NPCs, wearables, hair, weapons, mounts, creatures, props, native materials, TRE patches, template integration and game fidelity reviews, especially SWG Tools and pre-CU. Skip generic GLB or avatar work unless SWG compatibility is requested.
 ---
 
 # SWG asset authoring
@@ -26,7 +26,7 @@ For visual assessment and class-specific pitfalls read [Native art and fit](refe
 ## Decide what passed
 
 - **Art review** requires a side-by-side of the rendered asset and a native peer. Compare with the user's reference too when available. Inspect details in motion. Call out any visible differences that remain. Avoid declaring an identical aesthetic from screenshots alone.
-- **Archive review** requires reopening the actual distributed archive, checking references against the target base, listing overrides and verifying the packed bytes. With SWG Studio, use [the read-only audit](scripts/audit.mjs) as one check.
+- **Archive review** requires reopening the actual distributed archive, checking references against the target base, listing overrides and verifying the packed bytes. With SWG Tools, use [the read-only audit](scripts/audit.mjs) as one check.
 - **Viewer review** requires native rendering. Report the body, camera, pose, detail levels and any forced channels or assembled test appearances. A website preview or GLB render only establishes preview behavior.
 - **In-game review** requires the installed target client to load the actual asset in its intended role, with server integration when applicable. Verify the relevant actions in the test matrix. Distinguish a temporary alias, manually attached mesh and real inventory item. Report any blocked checks and why. Never infer live compatibility from an archive or viewer pass.
 - Return the versioned artifact, build inputs or recipe, original captures, proposed install steps and rollback. Identify the exact build and hash tested. When the user asks to improve a mismatch, make and retest the correction where possible. Preserve the last known good archive.

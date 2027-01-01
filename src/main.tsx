@@ -313,7 +313,7 @@ function Editor() {
       else open(e.dataTransfer.files[0])
     }}>
     {ui && <header key="header">
-      <button className="brand" title="TRE library" onClick={()=>showStart()}><img src="./mark.svg" alt=""/>SWG Studio</button>
+      <button className="brand" title="TRE library" onClick={()=>showStart()}><img src="./mark.svg" alt=""/>SWG Tools</button>
       <nav>
         <Menu label={<><span>File</span><Bars size={18}/></>} title="File" className="file-menu">{files}</Menu>
         <Menu label="Edit" title="Edit">
@@ -355,7 +355,7 @@ function Editor() {
           <Option action={()=>toolDialog('Pack static asset')} icon={Package}>SWG prop or weapon · TRE or ZIP</Option>
           <Option action={()=>toolDialog('SWG character')} icon={User}>SWG character · TRE or GLB</Option>
           <Option action={()=>toolDialog('SWG rig package')} icon={Layers}>SWG rig · MGN + SKT</Option>
-          <Option action={save} icon={Download}>Star Wars Galaxies Studio · .swgs</Option>
+          <Option action={save} icon={Download}>SWG Tools · .swgs</Option>
         </Menu>
         <button className="primary" onClick={pack} title={rigid?'Pack a prop or weapon':'Pack and test NPC'}><Package size={16}/>{rigid?'Pack asset':'Pack NPC'}</button>
       </div>
@@ -379,7 +379,7 @@ function Editor() {
       {ui && <Chat {...{s,live,agent}}/>}
       {ui && <Viewport {...{s,fullscreen,toggleScreen,showPanel}}/>}
       {!ready && <div className="loading">{error ? <><h3>Couldn’t start the 3D viewport</h3><p>{error}</p>
-        <button className="secondary" onClick={()=>location.search='?webgl'}>Retry with WebGL 2</button></> : <><img src="./mark.svg" alt=""/>Loading studio…</>}</div>}
+        <button className="secondary" onClick={()=>location.search='?webgl'}>Retry with WebGL 2</button></> : <><img src="./mark.svg" alt=""/>Loading SWG Tools…</>}</div>}
     </main>
     {ui && <>
       <aside className="right">
@@ -425,7 +425,7 @@ function Editor() {
             download(pack.name,pack.blob)
           })
         }}>
-          <p>Export the rig and motion. Enter one shader to override all surfaces. With no override or imported shaders, Studio generates a vertex-color shader. Textures and morph targets are excluded.</p>
+          <p>Export the rig and motion. Enter one shader to override all surfaces. With no override or imported shaders, the editor generates a vertex-color shader. Textures and morph targets are excluded.</p>
           {s.swgSource?<label>Source rig<select name="rig" aria-label="SWG source rig" defaultValue={s.swgSource.id}>
             {s.swgRigs.map(a=><option key={a.id} value={a.id}>{s.doc.items[a.id].name}</option>)}
           </select></label>:<p role="status">Choose a TRE appearance or import a skinned GLB or SWG rig package first.</p>}

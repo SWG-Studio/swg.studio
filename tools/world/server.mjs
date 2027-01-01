@@ -1,4 +1,4 @@
-// Run from the private game server's working directory, never on the hosted Studio.
+// Run from the private game server's working directory, never on the hosted SWG Tools site.
 import {readFile,writeFile,rename,mkdir,open,unlink} from 'node:fs/promises'
 import {randomBytes,generateKeyPairSync,createPublicKey,sign} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
@@ -126,11 +126,11 @@ async function requestEnrollment(url,info,privateKey){
       req.once('error',reject)
       req.end(body)
     })
-  }catch{throw Error('Unable to reach the configured Studio. Check the origin and TLS settings.')}
+  }catch{throw Error('Unable to reach the configured SWG Tools site. Check the origin and TLS settings.')}
   const status=response.statusCode
   if(status<200||status>=300){
     response.destroy()
-    throw Error('Studio declined enrollment (HTTP '+status+'). Check with the Studio administrator.')
+    throw Error('SWG Tools declined enrollment (HTTP '+status+'). Check with the SWG Tools administrator.')
   }
   let result
   try{
@@ -140,11 +140,11 @@ async function requestEnrollment(url,info,privateKey){
       if(text.length>4096)throw Error()
     }
     result=JSON.parse(text)
-  }catch{throw Error('Invalid enrollment response from Studio.')}
+  }catch{throw Error('Invalid enrollment response from SWG Tools.')}
   const {id,dnsName,dnsValue,expires}=result??{}
   demand(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id)&&dnsName==='_swgs.'+host&&
     typeof dnsValue==='string'&&/^swgs=[a-f0-9]{64}$/.test(dnsValue)&&
-    Number.isSafeInteger(expires)&&expires>Date.now()&&expires<=8640000000000000,'Invalid enrollment challenge from Studio.')
+    Number.isSafeInteger(expires)&&expires>Date.now()&&expires<=8640000000000000,'Invalid enrollment challenge from SWG Tools.')
   console.log('Request',id,'is pending administrator approval.')
   console.log('Publish a DNS TXT record at',dnsName,'with value',dnsValue)
   console.log('Ask the administrator to verify it before',new Date(expires).toISOString())

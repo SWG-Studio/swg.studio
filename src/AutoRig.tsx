@@ -31,7 +31,7 @@ export function AutoRig({ s, close, notify, animate }: { s: Session, close: () =
   }
 
   if (!models.length) return <div className="avatar-tool auto-rig">
-    <p>Open a GLB model first, then come back here to give it bones. Characters made in the studio are already rigged.</p>
+    <p>Open a GLB model first, then come back here to give it bones. Characters made in the editor are already rigged.</p>
     <button className="primary wide" onClick={close}>Got it</button>
   </div>
   if (progress) return <div className="avatar-tool auto-rig">

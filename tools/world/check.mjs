@@ -1,4 +1,4 @@
-// Run against a local Studio image with a simulated game receipt. No real realm.
+// Run against a local SWG Tools image with a simulated game receipt. No real realm.
 import {chromium} from 'playwright'
 import {execFileSync,spawn} from 'node:child_process'
 import {createHash,randomBytes} from 'node:crypto'
@@ -42,7 +42,7 @@ async function admin(action,params={}){
   return JSON.parse(result)
 }
 const docker=(...args)=>execFileSync('docker',args,{encoding:'utf8'}).trim()
-const id=docker('run','--rm','-d','-p','127.0.0.1:18095:8080',...adminEnv,'-e','SWG_WORLD_TRUST='+JSON.stringify([grant]),process.argv[2]||'swg-studio:archive-check')
+const id=docker('run','--rm','-d','-p','127.0.0.1:18095:8080',...adminEnv,'-e','SWG_WORLD_TRUST='+JSON.stringify([grant]),process.argv[2]||'swg-tools:archive-check')
 let browser,operator
 const poll=setInterval(()=>{
   if(existsSync(path('request.txt')))writeFileSync(path('receipt.txt'),read('request.txt'))

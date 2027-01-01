@@ -6,7 +6,7 @@ import './portal.css'
 import banner from '../branding/swg-tools.png'
 import logo from '../branding/swg-tools-icon-64.png'
 import {Art,HeroMotion} from './Art'
-import {repo,renderer,guide,studioUrl,toolsUrl} from './links'
+import {repo,renderer,guide,workspaceUrl,toolsUrl} from './links'
 
 const SceneBuilder=lazy(()=>import('./Viewer'))
 const tool=location.hostname.split('.')[0]
@@ -28,7 +28,7 @@ function Home(){
     <p className="intro">Open-source, fan-made tools for <strong>Star Wars Galaxies</strong>.</p>
     <div className="divider">Choose your workspace</div>
     <div className="cards">{cards.map(({id,title,status,description})=>
-      <a className={'card '+id} key={id} href={id==='add'?repo+'/tree/live/tools/addons':studioUrl(id)}>
+      <a className={'card '+id} key={id} href={id==='add'?repo+'/tree/live/tools/addons':workspaceUrl(id)}>
         <Art id={id}/>
         <div className="copy">
           <h2>{title}</h2><p>{description}</p>
@@ -44,11 +44,11 @@ function Home(){
 }
 const World=lazy(()=>import('./WorldBuilder'))
 const active=cards.find(c=>c.id===tool)
-if(active)document.title=active.title+' · SWG Studio'
+if(active)document.title=active.title+' · SWG Tools'
 createRoot(document.getElementById('root')!).render(<div className={tool==='world'?'portal world-app':'portal'}>
   <header><nav>
     <a className="wordmark" aria-label="SWG Tools" href={toolsUrl}><img src={logo} alt=""/>SWG Tools</a>
-    <a href={studioUrl('3d')} title="Choose a game folder or TRE archives in 3D Studio"><FolderOpen size={17}/>Asset packs</a>
+    <a href={workspaceUrl('3d')} title="Choose a game folder or TRE archives in 3D Studio"><FolderOpen size={17}/>Asset packs</a>
     <AgentButton/>
     <a href={guide}><BookOpen size={17}/>Agent guide</a>
     <a className="outline" href={repo}>GitHub <ArrowUpRight size={16}/></a>

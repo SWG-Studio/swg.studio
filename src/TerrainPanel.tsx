@@ -140,7 +140,7 @@ export function TerrainPanel({bytes,terrain,sample,view,update,change,exit,downl
       <h2>Terrain output</h2>
       <button className="accent" onClick={()=>download('trn')}>Save .trn</button>
       <button onClick={()=>download('terrain-tre')}>Terrain TRE patch</button>
-      <small>{terrain.edits} Studio layers. Relief uses native heights. Paint uses family colors and water shows estimated coverage.</small>
+      <small>{terrain.edits} edited layers. Relief uses native heights. Paint uses family colors and water shows estimated coverage.</small>
     </aside>
   </div>
 }

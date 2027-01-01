@@ -9,7 +9,7 @@ Contribute a kit item or feature directly to [SWG Tools](https://github.com/SWG-
 
 ## Required for standalone repositories
 
-1. Include a root `Dockerfile`, `.dockerignore`, `README.md`, `AGENTS.md` and license. Use the [Unlicense](../../LICENSE) for contributions to Studio. Document dependencies and third-party asset licenses.
+1. Include a root `Dockerfile`, `.dockerignore`, `README.md`, `AGENTS.md` and license. Use the [Unlicense](../../LICENSE) for contributions to SWG Tools. Document dependencies and third-party asset licenses.
 2. Build from a clean checkout with the commands below. Lock package versions. Run as a non-root user on `0.0.0.0:8080`. Serve the tool at `/` and return HTTP 200 with `ok` at `/healthz`. Support a read-only filesystem with temporary writes under `/tmp`.
 3. Keep user files local and originals unchanged. Exclude game archives, extracted game data, private projects, agent links and secrets from commits, builds and logs. No privileged containers, Docker socket, host mounts or mandatory credentials.
 4. Use relative URLs for local assets. Document any outside requests. Provide keyboard controls, useful errors and a repeatable test with synthetic or freely distributable input. Describe what was tested and any limits.
@@ -27,4 +27,4 @@ curl -fsS http://127.0.0.1:18080/
 docker stop studio-addon-test
 ```
 
-[Agent guide](starter/AGENTS.md) · [Studio source and test instructions](../../README.md)
+[Agent guide](starter/AGENTS.md) · [SWG Tools source and test instructions](../../README.md)

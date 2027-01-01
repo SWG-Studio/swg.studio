@@ -1,4 +1,4 @@
-// What an agent reads when someone pastes a studio link into a chat.
+// What an agent reads when someone pastes an SWG Tools link into a chat.
 import { instructions, tools, workspaceGuide, workspaceTools } from './tools.mjs'
 
 function signature({ name, description, inputSchema: { properties, required } }) {
@@ -11,7 +11,7 @@ function signature({ name, description, inputSchema: { properties, required } })
 
 export function guide(link, { open, live, workspace }) {
   if(workspace)return [
-    workspace==='home'?'# SWG Tools':'# SWG Studio',workspaceGuide(workspace),
+    '# SWG Tools',workspaceGuide(workspace),
     'GET '+link+'/get_scene',
     'Send POST requests with a JSON object to '+link+'/<tool>. Preview responses contain PNG bytes.',
     ...workspaceTools(workspace).map(signature),
@@ -20,7 +20,7 @@ export function guide(link, { open, live, workspace }) {
   const as = live ? '?as=Claude' : ''
   const quote = tool => live ? `'${link}/${tool}${as}'` : `${link}/${tool}`
   const local = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(link)
-  return `# SWG Studio
+  return `# SWG Tools
 
 ${instructions}
 
@@ -28,12 +28,12 @@ ${live ? `This is a live session. Several people and agents may be working on th
 Say who you are by adding \`?as=YourName\` to every address below, so they know who is editing. You have your own selection, camera, playhead and undo history, so you don't disturb anyone.
 Before you change something that a person has selected, check with your user. \`get_scene\` lists \`people\` with their selections, which also tells you what "this one" means.
 
-` : ''}The studio is ${open ? '**open and ready** right now.' : live ? '**not open** right now. Ask the user to open this link in a browser.' : '**not open** right now. Ask the user to open it. If it is already open, ask them for a new link from Connect Agent.'}
+` : ''}SWG Tools is ${open ? '**open and ready** right now.' : live ? '**not open** right now. Ask the user to open this link in a browser.' : '**not open** right now. Ask the user to open it. If it is already open, ask them for a new link from Connect Agent.'}
 Treat this link like a password. Anyone who has it can see and edit the open scene, so don't repeat it in files, commits or public places.
 ${local ? 'This link only works on the user\'s own computer. If you run somewhere else, tell the user.\n' : ''}
 ## Start now
 
-You can use the studio straight away with plain HTTP. Send a tool's arguments as JSON.
+You can use the editor straight away with plain HTTP. Send a tool's arguments as JSON.
 
 \`\`\`sh
 curl -sS -X POST ${quote('get_scene')}
@@ -53,15 +53,15 @@ curl -sS -X POST ${quote('export_model')} -o scene.glb
 curl -sS -X POST ${quote('set_reference')} -H 'Content-Type: image/jpeg' --data-binary @photo.jpg
 \`\`\`
 
-When you have connected, call \`share_update\` with what your user asked for, so the studio can show it. Then call \`get_scene\`, tell the user what is open and ask what they would like to do.
+When you have connected, call \`share_update\` with what your user asked for, so the editor can show it. Then call \`get_scene\`, tell the user what is open and ask what they would like to do.
 
 ## Keep it for next time
 
-This same link is an MCP server (Streamable HTTP, no sign-in). Offer to add it if the user wants to use the studio again. It loads in their next session, so carry on with HTTP in this one.
+This same link is an MCP server (Streamable HTTP, no sign-in). Offer to add it if the user wants to use SWG Tools again. It loads in their next session, so carry on with HTTP in this one.
 
-- Claude Code: \`claude mcp add --transport http --scope user swg-studio ${link}\`
-- Codex: \`codex mcp add swg-studio --url ${link}\`
-- Others, in the MCP settings: \`{"mcpServers": {"swg-studio": {"type": "http", "url": "${link}"}}}\`
+- Claude Code: \`claude mcp add --transport http --scope user swg-tools ${link}\`
+- Codex: \`codex mcp add swg-tools --url ${link}\`
+- Others, in the MCP settings: \`{"mcpServers": {"swg-tools": {"type": "http", "url": "${link}"}}}\`
 
 ## Tools
 

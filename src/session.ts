@@ -26,7 +26,7 @@ type Saved = Project & { live?: string }
 
 function storage(data?: Saved) {
   return new Promise<Saved | undefined>((resolve, reject) => {
-    // Preserve local autosaves from before the SWG Studio rename.
+    // Preserve local autosaves from earlier versions.
     const request = indexedDB.open('npc-studio', 1)
     request.onupgradeneeded = () => request.result.createObjectStore('workspace')
     request.onerror = () => reject(request.error)
@@ -103,7 +103,7 @@ export class Session {
   get rigs() { return this.swgRigs }
   get activeRig() { return this.swgSource }
   switchWorkspace(next: Workspace) {
-    if (next !== 'swg') throw Error('SWG Studio only supports the SWG workspace.')
+    if (next !== 'swg') throw Error('SWG Tools only supports the SWG workspace.')
     this.workspace=next
     this.rigMode(!!this.swgSource)
   }
@@ -140,7 +140,7 @@ export class Session {
   get item() { return this.doc.items[this.selected] }
   get materialId() { return this.entry?.slots.includes(this.slot) ? this.slot : this.entry?.slots[0] }
   get material() { return this.materialId ? this.doc.materials[this.materialId] : undefined }
-  get filename() { return this.doc.name.replace(/[^\p{L}\p{N}._ -]/gu, '_').trim() || 'Studio' }
+  get filename() { return this.doc.name.replace(/[^\p{L}\p{N}._ -]/gu, '_').trim() || 'SWG Tools' }
   get data(): Project { return { ...this.doc, images:this.pictures, editor:{workspace:this.workspace,selected:this.selected,rig:this.rig}, view: this.stage.view } }
 
   async init(canvas: HTMLCanvasElement, capture: boolean) {
@@ -576,7 +576,7 @@ export class Session {
     const model = this.stage.models.get(id)
     if (!model) throw new Error('Choose a character first.')
     const library = await loadHands(), hands = findHands(model, this.doc, library).filter(hand => sides.includes(hand.side))
-    if (!hands.length) throw new Error('This rig has no finger bones the studio can recognize.')
+    if (!hands.length) throw new Error('This rig has no finger bones the editor can recognize.')
     const start = Math.round(this.frame), frames = library.header.takes.find(t => t.id===take)?.frames ?? 1
     const cycle = (frames-1)/library.header.fps*this.doc.fps/(options.speed ?? 1)
     const { items, end } = bakeHands(library, hands, this.doc, take, { start, ...options, repeats: options.fill ? Math.max(1, Math.floor((this.doc.duration-start)/cycle)) : 1 })

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { configuration, artifact } from './package.mjs'
 
 test('unsigned builds cannot offer automatic installation', () => {
@@ -9,11 +10,15 @@ test('unsigned builds cannot offer automatic installation', () => {
   assert.throws(() => configuration({}, '../path'))
 })
 test('desktop architectures have separate release names', () => {
-  const names = ['SWG Studio'].flatMap(name => [
-    artifact(name, 'win32', 'x64'), artifact(name, 'linux', 'x64'),
-    artifact(name, 'darwin', 'x64'), artifact(name, 'darwin', 'arm64'),
-  ].map(([, , file]) => file))
-  assert.equal(new Set(names).size, 4)
-  assert.ok(names.includes('SWG-Studio-Windows.exe'))
-  assert.ok(names.includes('SWG-Studio-Mac-Apple-Silicon.dmg'))
+  const product = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).productName
+  const tauri = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'))
+  assert.equal(tauri.productName, product)
+  const names = [
+    artifact(product, 'win32', 'x64'), artifact(product, 'linux', 'x64'),
+    artifact(product, 'darwin', 'x64'), artifact(product, 'darwin', 'arm64'),
+  ].map(([, , file]) => file)
+  assert.deepEqual(names, [
+    'SWG-Tools-Windows.exe', 'SWG-Tools-Linux.AppImage',
+    'SWG-Tools-Mac-Intel.dmg', 'SWG-Tools-Mac-Apple-Silicon.dmg',
+  ])
 })

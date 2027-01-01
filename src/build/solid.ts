@@ -38,7 +38,7 @@ class Workshop {
   /** The library keeps solids in its own memory until they are deleted. */
   clear() { for (const solid of this.made) solid.delete(); this.made.clear() }
 
-  /** From the library's Z up to the studio's Y up. */
+  /** From the library's Z up to the editor's Y up. */
   private upright(solid: Manifold) { return this.keep(this.keep(solid).rotate([-90, 0, 0])) }
 
   private polygon(points: Point[], smooth = false) {
@@ -285,7 +285,7 @@ class Workshop {
   }
   /** The part where it stands in the whole model. */
   placed(solid: Manifold, part: Part, parts: Map<string, Part>): Manifold {
-    // Turn around X, then Y, then Z, in the order the studio's X, Y, Z angles are applied to an object.
+    // Turn around X, then Y, then Z, in the order the editor's X, Y, Z angles are applied to an object.
     let moved = solid
     for (let p: Part | undefined = part; p; p = p.parent === undefined ? undefined : parts.get(p.parent)) {
       const [x, y, z] = p.turn ?? [0, 0, 0]

@@ -46,7 +46,7 @@ test('terrain brush, agent edits, history and terrain-only TRE round trip',async
   `}))
   await page.goto(baseURL!.replace('3d.localhost','world.localhost'))
   await page.getByLabel('World files').setInputFiles({name:'naboo.trn',mimeType:'application/octet-stream',buffer:Buffer.from(fixture())})
-  await expect(page.getByText(/0 Studio layers/)).toBeVisible()
+  await expect(page.getByText(/0 edited layers/)).toBeVisible()
   await page.getByRole('button',{name:'Connect Agent'}).click()
   await page.waitForFunction(()=>Boolean(document.querySelector<HTMLInputElement>('[aria-label="Agent link"]')?.value))
   await page.getByRole('button',{name:'Close',exact:true}).click()

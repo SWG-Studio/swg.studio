@@ -6,7 +6,7 @@ import {readZones} from './npc/clothing'
 import {textureRenderers} from './npc/textureRenderer'
 
 function check(ok:unknown):asserts ok {
-  if(!ok)throw Error('Invalid or unsupported Studio SWG rig package.')
+  if(!ok)throw Error('Invalid or unsupported SWG Tools rig package.')
 }
 
 // SWG IFF has big-endian chunk sizes and little-endian numeric payloads.
@@ -256,7 +256,7 @@ export async function openSwg(input:File,projectFps:number){
 }
 
 /** Join an appearance's body and attached skeletons in their bind poses. A
- * standalone Studio ZIP has exactly one skeleton and one mesh. */
+ * standalone SWG Tools ZIP has exactly one skeleton and one mesh. */
 export function buildSwgSkin(skeletons:{sk:Block,attach:string}[],meshes:Block[],preserve:(path:string)=>boolean,warnings?:Set<string>,outfit=false){
   const bones:T.Bone[]=[],root=new T.Group()
   root.userData.swgRig=true

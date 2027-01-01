@@ -123,7 +123,7 @@ export function PackStatic({s, exportGLB}: {s:Session, exportGLB:()=>void}) {
           {[1,2,3,4,5,6].map(n=><option key={n} value={n}>{n===1?'1 · full detail only':'Up to '+n+' · reduce with distance'}</option>)}
         </select></label>
         {levels>1 && !single && <label>First switch distance in meters<input type="number" placeholder="Automatic from size" min={0.1} step={0.1} max={10000} value={distance} onChange={e=>setDistance(e.target.value)}/></label>}
-        <p className="fine">{single?'A direct MSH replacement has one detail level. Choose a new appearance to generate a LOD group.':'Studio skips levels that would duplicate the previous geometry.'}</p>
+        <p className="fine">{single?'A direct MSH replacement has one detail level. Choose a new appearance to generate a LOD group.':'The editor skips levels that would duplicate the previous geometry.'}</p>
         <label>Collision<select value={collision} onChange={e=>setCollision(e.target.value as StaticOptions['collision'])}>
           <option value="solid">Solid · mesh and movement</option>
           <option value="mesh">Mesh only · ray tests</option><option value="box">Box · fit bounds</option>

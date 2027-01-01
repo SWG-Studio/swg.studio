@@ -40,7 +40,7 @@ export function createWorldAdmin(env=process.env,lookup){
     if(!registry&&account)return reply(res,200,{required:false})
     if(!registry)throw new HttpError(503,'Server administration is disabled on this deployment.')
     if(!matches(req,admin?origin:world)|| (admin?req.headers.origin!==origin:account?req.headers.origin!==world:!!req.headers.origin))
-      throw new HttpError(403,'Use the configured Studio origin.')
+      throw new HttpError(403,'Use the configured SWG Tools origin.')
     if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')
       throw new HttpError(400,'Expected a JSON POST.')
     const name=admin&&login(req.headers.authorization)

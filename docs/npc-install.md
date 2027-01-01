@@ -1,6 +1,6 @@
 # Install and test an SWG NPC
 
-Start with a **test copy** of the client. The export creates a download. Studio leaves your client files and server untouched. A server operator must configure the creature and spawn it before it appears in a networked game.
+Start with a **test copy** of the client. The export creates a download. The editor leaves your client files and server untouched. A server operator must configure the creature and spawn it before it appears in a networked game.
 
 ## Choose the output
 
@@ -9,7 +9,7 @@ Start with a **test copy** of the client. The export creates a download. Studio 
 | Keep a character’s installed appearance | Select an imported SAT and choose **Original SAT · use the installed appearance**. The new shared object and English name point to the existing SAT. Keep its original TREs available, including meshes, LODs, shaders, textures and animation tables. This option ignores mesh and material edits. |
 | Keep or assemble an outfit | A dressed mobile template reuses the installed CDF. **Build outfit** on a base SAT writes a new CDF with the selected wearable generators. Use **Original SAT** and keep their original mesh and material archives available. Custom dye settings and effects can differ in preview. |
 | Change native materials | On a base SAT, use **Native materials** for a color, native palette swatch, replacement color map or shader. The package copies changed dependencies up through the SAT. Original skeleton, shapes, hardpoints, level meshes and animations remain native. This mode ignores geometry and motion edits. |
-| Use your edited model | Choose **Edited model · rebuild the rig and materials**. Review idle, walk and run under motions. Studio writes a new SAT, skeleton, mesh groups, textures, shaders and animation files. |
+| Use your edited model | Choose **Edited model · rebuild the rig and materials**. Review idle, walk and run under motions. The editor writes a new SAT, skeleton, mesh groups, textures, shaders and animation files. |
 | Try a native client | Choose **Client install kit**. Give the NPC a unique file name such as `npc_outpost_guide`. Choose **Build install kit**. |
 | Integrate with an existing build | **New TRE** creates a separate archive. **Add to a TRE** writes a new copy and can replace matching paths inside that copy. **Loose files** creates a ZIP for your packing tools. |
 | Use a glTF client | Choose **GLB, no TRE**. It includes the edited mesh, skin and role-named clips. The client needs to play the appropriate clips. It can read loop and speed hints from the scene’s `extras.swg_character`. |
@@ -18,9 +18,9 @@ Use a new file name of up to 40 lower-case letters, digits and underscores. The 
 
 ### Replace one native texture
 
-Select a SAT from a linked client library. Choose a DDS used by that appearance and supply a replacement with matching width, height, DXT format and mip count. Keep every source art archive available so Studio can check the lower detail levels as well. Use a unique NPC name.
+Select a SAT from a linked client library. Choose a DDS used by that appearance and supply a replacement with matching width, height, DXT format and mip count. Keep every source art archive available so the editor can check the lower detail levels as well. Use a unique NPC name.
 
-Studio copies the replacement and only the texture renderer, shader, mesh, LOD and SAT records that link back to that texture. Other NPCs keep their original files. The original skeleton, animation tables, other textures, palette variables and unchanged detail levels still come from the installed archives. Customization colors or masks can affect how the replacement appears. Check it in game at several distances.
+The editor copies the replacement and only the texture renderer, shader, mesh, LOD and SAT records that link back to that texture. Other NPCs keep their original files. The original skeleton, animation tables, other textures, palette variables and unchanged detail levels still come from the installed archives. Customization colors or masks can affect how the replacement appears. Check it in game at several distances.
 
 ### Check a humanoid face
 
@@ -34,7 +34,7 @@ Open the SAT at LOD 0 from the linked client folder. Under **Source files**, che
 
 The native client can receive a shared object’s numeric CRC from the server. To resolve it, the **active** `misc/object_template_crc_string_table.iff` must contain the path `object/mobile/shared_npc_outpost_guide.iff`.
 
-- **With a linked registry**, load the full matching client archive set, including any compatibility patch. Select the registry option in **Client install kit**. Studio checks the existing entries and adds the new path in CRC order. It refuses a collision. The resulting table contains your client’s existing entries. Use the kit only with that same client build and patch set.
+- **With a linked registry**, load the full matching client archive set, including any compatibility patch. Select the registry option in **Client install kit**. The editor checks the existing entries and adds the new path in CRC order. It refuses a collision. The resulting table contains your client’s existing entries. Use the kit only with that same client build and patch set.
 - **Without a linked registry**, the kit contains no replacement table. Send the report to the server operator so they can register the template in their build. This is also the path for multiple NPCs or clients that already use a registry patch.
 
 The client loads one complete table. Compare the source byte count and MD5 in the validation report with the active unpacked table, or ask the operator to verify them. The installer checks the configuration layout but cannot determine whether the supplied table belongs to this build. Stacking separate table patches can hide entries. Rebuild against the latest active table after a game update. Coordinate a single merged registry with the operator for multiple characters. If the client has a higher-priority table than the kit, it will win.
@@ -93,13 +93,13 @@ Choose **Detail level** in the library to open a particular LOD. LOD 0 is the cl
 
 **Pack asset → Preserve native levels, collision and shaders** copies the original appearance hierarchy under new file names. It retains each LOD distance table, native vertex attributes, component transforms, extents and hardpoints. Changes to linked shaders use private copies. Keep the original TREs installed for unchanged shaders, textures and other dependencies. The export report identifies files still needed.
 
-Move, rotate or scale the object as a whole. Studio updates vertex positions, normals, tangents, bounds, attachment transforms and supported collision forms together. Some operations cannot preserve an exact native shape. For example, rotating a box collider off its axes or applying unequal scales to a sphere needs a new collider. An externally linked floor also needs separate work when the asset moves. For these changes, independent part edits or topology changes, choose **Rebuild** and check the result in a test client.
+Move, rotate or scale the object as a whole. The editor updates vertex positions, normals, tangents, bounds, attachment transforms and supported collision forms together. Some operations cannot preserve an exact native shape. For example, rotating a box collider off its axes or applying unequal scales to a sphere needs a new collider. An externally linked floor also needs separate work when the asset moves. For these changes, independent part edits or topology changes, choose **Rebuild** and check the result in a test client.
 
-Some rigid shaders, including `a_specmap_aniso`, ignore a material’s diffuse color. Studio tints a private copy of the MAIN texture for those shaders and leaves other samplers on the original map. Check the tint, specular highlights and cutouts at a distance as well as up close.
+Some rigid shaders, including `a_specmap_aniso`, ignore a material’s diffuse color. The editor tints a private copy of the MAIN texture for those shaders and leaves other samplers on the original map. Check the tint, specular highlights and cutouts at a distance as well as up close.
 
 ### New and rebuilt objects
 
-**Game geometry** generates a full mesh and up to five smaller meshes. The first switch distance is in meters and subsequent switches double it. Blank uses the model radius. Studio skips duplicate levels when it cannot reduce further. A direct MSH replacement can hold one level. Use a new appearance or replace a linked APT to include an LOD group.
+**Game geometry** generates a full mesh and up to five smaller meshes. The first switch distance is in meters and subsequent switches double it. Blank uses the model radius. The editor skips duplicate levels when it cannot reduce further. A direct MSH replacement can hold one level. Use a new appearance or replace a linked APT to include an LOD group.
 
 | Setting | What to check |
 | --- | --- |
@@ -107,11 +107,11 @@ Some rigid shaders, including `a_specmap_aniso`, ignore a material’s diffuse c
 | Hardpoints | A weapon facing +Z gets muzzle, scope and stock estimates. A prop gets a base attachment. Imported markers or GLB nodes named `hp_muzzle` and similar take precedence. Enter final native positions in meters and XYZ rotations in degrees. SWG X is opposite editor X. Check equipped alignment and shot origin in game. |
 | Shader | Automatic chooses opaque or alpha cutout. Rebuild writes SHTs and DDS mip chains. Use native preservation to retain special effects, masks, secondary texture stages and authored UV layouts. |
 
-PRE-CU checks movement against simple shapes. Studio’s **Solid** export combines the full mesh and a fitted shape in a native component extent. Check doors, hollow props and walkways carefully. A fitted shape can fill an opening or register a ray before the visible surface. Use native preservation for existing compound shapes. Check that the object template enables collision and that the model base sits on the walking surface. Terrain and city floors can have different elevations.
+PRE-CU checks movement against simple shapes. The editor’s **Solid** export combines the full mesh and a fitted shape in a native component extent. Check doors, hollow props and walkways carefully. A fitted shape can fill an opening or register a ray before the visible surface. Use native preservation for existing compound shapes. Check that the object template enables collision and that the model base sits on the walking surface. Terrain and city floors can have different elevations.
 
 ### New and rebuilt actors
 
-In **Pack NPC → Edited model → Game details**, choose up to four skeletal levels. Studio reduces the mesh groups together and keeps the same joint hierarchy at each generated level. Fully constrained or very small meshes can yield fewer distinct levels. The client tests hits against skinned triangles. Movement collision uses fields on the shared mobile template. Auto follows the matching mobile template and its parent chain for native dimensions. It estimates missing values from the bind pose. Review the radius and offsets separately from skinned hits. Choose inherited settings to use the parent mobile template. Confirm the footprint against the server configuration.
+In **Pack NPC → Edited model → Game details**, choose up to four skeletal levels. The editor reduces the mesh groups together and keeps the same joint hierarchy at each generated level. Fully constrained or very small meshes can yield fewer distinct levels. The client tests hits against skinned triangles. Movement collision uses fields on the shared mobile template. Auto follows the matching mobile template and its parent chain for native dimensions. It estimates missing values from the bind pose. Review the radius and offsets separately from skinned hits. Choose inherited settings to use the parent mobile template. Confirm the footprint against the server configuration.
 
 Matching source attachments keep their joint-relative poses. A rebuilt actor bakes active morph offsets into static hardpoint poses. New recognizable wrist or hand joints can receive `hold_l` and `hold_r` if those slots are absent. Review equipment and earring placement on a moving character. Use an original appearance or a native material variant to retain dynamic morph attachments.
 
@@ -135,17 +135,17 @@ Rebuild that client with its matching renderer and check both appearances at inc
 
 Native references preserve the client’s existing appearance and animations. Rebuilt actors use up to four influences per vertex, DXT1 or DXT5 textures and the client’s `a_simple.eft` or `a_punchout.eft` effects. Current morph edits are baked into the geometry. Exporting an edited character does not preserve every source customization rule or native shader feature.
 
-Where source clips are absent, Studio can retarget motions to recognized bipeds or calculate an approximate gait for supported quadrupeds. Unrecognized rigs can produce held poses. Review the validation report and assign compatible clips before distribution.
+Where source clips are absent, the editor can retarget motions to recognized bipeds or calculate an approximate gait for supported quadrupeds. Unrecognized rigs can produce held poses. Review the validation report and assign compatible clips before distribution.
 
 Offline validation checks the archive’s index and stored payloads, model structure and links. It cannot certify a particular client build, server configuration or gameplay. Test a native spawn before distributing a patch.
 
 ## Props, weapons and file patches
 
-1. In **Weapons** or **Props**, open a model and review **Source files**. Studio follows appearance aliases, opens the selected detail and applies component transforms. To build from scratch, choose **Build a prop or weapon**. For a new weapon use a file name starting with `wp_` so it appears under Weapons.
+1. In **Weapons** or **Props**, open a model and review **Source files**. The editor follows appearance aliases, opens the selected detail and applies component transforms. To build from scratch, choose **Build a prop or weapon**. For a new weapon use a file name starting with `wp_` so it appears under Weapons.
 2. Edit geometry and materials in **Model**. Select the object and choose **Pack asset**. The current transform affects the exported geometry. Use [native preservation](#native-detail-and-collision) for changes that keep the original topology. Choose Rebuild to flatten the visible object and generate new detail meshes, collision, hardpoints and materials.
 3. Choose a unique file name. **Save TRE** writes a new appearance, such as `appearance/wp_example.apt`. Assign this path in a compatible object template. **Loose files · ZIP** exports the same files for your build tools. For a supported linked appearance, **Replace this appearance in a separate patch** reuses that path instead. All objects that refer to it will see the replacement when the patch takes priority.
 4. For a different resource, open **All files**. Select an existing file or choose **New file** and enter a game-relative path. Inspect it, edit supported text or bytes, or choose a replacement. Add the result to the patch. A patch can hold 256 entries up to 32 MB each and 64 MB total. Executables and scripts are excluded. The queue stays in this browser tab and is separate from the saved project.
-5. Download the patch and place it ahead of the original archives in a test client's search order. Verify scale, materials, attachment points and behavior at different distances. Remove the patch from the search order to undo it. Studio verifies saved file bytes and paths for file patches. It cannot validate arbitrary game data or supply server-side equipment rules, abilities, mount setup or weapon stats.
+5. Download the patch and place it ahead of the original archives in a test client's search order. Verify scale, materials, attachment points and behavior at different distances. Remove the patch from the search order to undo it. The editor verifies saved file bytes and paths for file patches. It cannot validate arbitrary game data or supply server-side equipment rules, abilities, mount setup or weapon stats.
 
 ## Refit Aria’s SGAP wrist cuffs
 

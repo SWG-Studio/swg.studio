@@ -15,7 +15,7 @@ let engine: Promise<Engine> | undefined, busy: Device | undefined
 async function start({ surface, options, base, device }: Request) {
   const read = async (name: string) => {
     const response = await fetch(new URL('autorig/' + name, base))
-    if (!response.ok) throw new Error('The rigging files are missing from this copy of the studio.')
+    if (!response.ok) throw new Error('The rigging files are missing from this copy of SWG Tools.')
     return response
   }
   if (!await installed()) {

@@ -72,7 +72,7 @@ export function Share({ live, close }: { live: Live, close: () => void }) {
   async function copy(id: string, text: string) {
     try { await navigator.clipboard.writeText(text); say(id) } catch { say('manual') }
   }
-  if (!live.available) return <p className="connect-problem"><CircleAlert size={16}/>Live sessions run in the web version of the studio, because other people need an address they can reach.
+  if (!live.available) return <p className="connect-problem"><CircleAlert size={16}/>Live sessions run in the web version of SWG Tools, because other people need an address they can reach.
     Choose File, then Save project, and open the file there.</p>
   if (!live.active) return <div className="live">
     <p>Work on this scene together. Anyone with the link can open it in a browser, see every change as it happens and edit it with you. AI agents can use the same link.</p>
@@ -85,7 +85,7 @@ export function Share({ live, close }: { live: Live, close: () => void }) {
     }}><Link size={17}/>Start and copy link</button>
   </div>
   const local = /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(link)
-  const invite = `Join my live SWG Studio session and work on the 3D scene with me. Run curl on this link to read the guide, then follow it: ${link}`
+  const invite = `Join my live SWG Tools session and work on the 3D scene with me. Run curl on this link to read the guide, then follow it: ${link}`
   return <div className="live">
     <p className={'connect-state ' + (state === 'live' ? 'connected' : 'retrying')} role="status"><i/>
       {state === 'live' ? 'Live. Everyone here sees the same scene' : state === 'starting' ? 'Starting…' : 'Connection lost. Trying again…'}</p>
@@ -95,7 +95,7 @@ export function Share({ live, close }: { live: Live, close: () => void }) {
       {hint === 'agent' ? <><Check size={15}/>Copied. Paste it into your agent’s chat</> : <><PlugZap size={15}/>Copy invitation for an AI agent</>}</button>
     {hint === 'manual' && <p role="alert" className="connect-problem">Your browser blocked copying. Select the link below and copy it.</p>}
     <input readOnly value={link} aria-label="Live link" onFocus={e => e.currentTarget.select()}/>
-    {local && <p className="connect-problem"><CircleAlert size={16}/>This link works on this computer only. To invite others, share from a studio with a web address.</p>}
+    {local && <p className="connect-problem"><CircleAlert size={16}/>This link works on this computer only. To invite others, use SWG Tools at a shared web address.</p>}
     <h3>Here now</h3>
     <ul className="live-people">{people.map(person => <li key={person.id}><Face person={person}/>
       <span>{person.name}{person.id === you && ' (you)'}</span>
