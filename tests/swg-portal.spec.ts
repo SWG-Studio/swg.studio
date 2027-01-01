@@ -19,9 +19,15 @@ test('SWG Tools links to the live repository and three independent workspaces', 
   await expect(page.getByRole('link',{name:/Add your tool/})).toHaveAttribute('href',repo+'/tree/live/tools/addons')
   await expect(page.getByRole('link',{name:/HD texture renderer/})).toHaveAttribute('href','https://github.com/SWG-Tools/hd-rerender')
   await page.getByRole('link',{name:/World Builder/}).click()
-  await expect(page).toHaveTitle('World Builder · SWG Tools')
+  await expect(page).toHaveTitle('World Builder · SWG Studio')
   await expect(page.getByLabel('Planet overview')).toBeVisible()
+  await page.getByRole('button',{name:/Switch apps/}).click()
+  const opened=page.waitForEvent('popup')
   await page.getByRole('link',{name:'SWG Tools'}).click()
+  const launcher=await opened
+  await expect(launcher).toHaveURL(root.href)
+  await launcher.close()
+  await page.goto(root.href)
   await page.setViewportSize({width:375,height:800})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
 })
@@ -50,11 +56,21 @@ test('SWG Tools launches the swg.studio workspaces and keeps legacy links',async
     await expect(card).toHaveAttribute('href',url)
     await card.click()
     await expect(page).toHaveURL(url)
-    await expect(page).toHaveTitle(title+' · SWG Tools')
+    await expect(page).toHaveTitle(title+' · SWG Studio')
     await expect(page.locator('link[rel="icon"]')).not.toHaveAttribute('href',favicon!)
-    const back=page.getByRole('link',{name:id==='3d'?/swg\.tools/:/SWG Tools/})
-    await expect(back).toHaveAttribute('href',home)
-    if(id!=='3d')await back.click()
+    const switcher=(id==='3d'?page.getByRole('dialog',{name:'SWG Tools'}):page).getByRole('button',{name:/Switch apps/})
+    await switcher.click()
+    const panel=page.getByRole('group',{name:'Switch apps'})
+    await expect(panel.locator('[aria-current=page]')).toHaveText(title)
+    await expect(panel.getByRole('link',{name:'SWG Tools'})).toHaveAttribute('href',home)
+    for(const other of ['world','scene','3d'].filter(next=>next!==id)){
+      await expect(panel.locator('a[href="https://'+other+'.swg.studio/"]')).toHaveAttribute('target','_blank')
+    }
+    await page.keyboard.press('ArrowDown')
+    await expect(panel.getByRole('link').first()).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(switcher).toBeFocused()
+    if(id!=='3d')await page.goto(home)
   }
   await page.goto('https://world.swg.tools/?planet=naboo')
   await expect(page).toHaveURL('https://world.swg.studio/?planet=naboo')
@@ -68,6 +84,33 @@ test('SWG Tools launches the swg.studio workspaces and keeps legacy links',async
   await expect(page).toHaveURL('https://3d.swg.studio/?rig=1#example')
 })
 
+test('launcher artwork respects reduced motion',async({page,baseURL})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto(baseURL!.replace('3d.localhost','localhost'))
+  const elements=['.flyby','.mesh-cube','.diorama','.satellites']
+  for(const selector of elements)await expect(page.locator(selector)).not.toHaveCSS('animation-name','none')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  for(const selector of elements)await expect(page.locator(selector)).toHaveCSS('animation-name','none')
+})
+
+test('mobile 3D header keeps the project and switcher accessible',async({page,baseURL})=>{
+  await page.goto(baseURL!)
+  await page.getByRole('button',{name:'Close library'}).click()
+  const header=page.getByRole('banner')
+  const switcher=header.getByRole('button',{name:/Switch apps/})
+  for(const width of [320,375,820,1440]){
+    await page.setViewportSize({width,height:800})
+    await switcher.click()
+    const panel=header.getByRole('group',{name:'Switch apps'})
+    await expect(panel).toBeInViewport({ratio:1})
+    await header.locator('.project-name').click({trial:true})
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+    const right=await header.locator('nav').evaluate(n=>n.getBoundingClientRect().right)
+    expect(await header.locator('.project-name').evaluate(n=>n.getBoundingClientRect().x)).toBeGreaterThanOrEqual(right)
+  }
+})
+
 test('game scenes use the viewer protocol and unload when leaving',async({page,baseURL})=>{
   await page.route('**/assetviewer/scene/viewer-scene.html*',route=>route.fulfill({
     contentType:'text/html',
@@ -75,7 +118,7 @@ test('game scenes use the viewer protocol and unload when leaving',async({page,b
       <script>onmessage=e=>document.body.dataset.event=e.data.type+e.data.mode</script>`
   }))
   await page.goto(baseURL!.replace('3d.localhost','scene.localhost'))
-  await expect(page).toHaveTitle('Scene Builder · SWG Tools')
+  await expect(page).toHaveTitle('Scene Builder · SWG Studio')
   const frame=page.locator('iframe')
   await expect(frame).toHaveAttribute('src',/spot=theed/)
   await page.getByLabel('Render mode').selectOption('2')

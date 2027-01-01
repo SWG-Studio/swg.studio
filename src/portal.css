@@ -24,11 +24,28 @@ h1{margin:0;text-align:center}
   .hologram .scan{animation:scan 3.6s linear infinite}
   .art .sun{animation:rise 8s ease-in-out infinite alternate}
   .art .moon{animation:rise 6s ease-in-out infinite alternate-reverse}
-  .art .cube{animation:rise 2.6s ease-in-out infinite alternate}
+  .flyby{animation:flyby 6s ease-in-out -1.4s infinite}
+  .card:is(:hover,:focus-visible) .flyby{animation:flyby-pass 3.5s ease-in-out infinite}
+  .signal{animation:signal 2.4s ease-out infinite}
+  .mesh-cube{animation:spin-mesh 15s linear infinite}
+  .cube-stage{animation:float-mesh 2.7s ease-in-out infinite alternate}
+  .diorama{animation:rise 3s ease-in-out infinite alternate}
+  .art .satellites{animation:orbit 5s linear infinite reverse}
+  .art .plus{animation:turn-plus 4s ease-in-out infinite}
+  .card-art{transition:transform .35s ease}
+  .card:is(:hover,:focus-visible) .card-art{transform:scale(1.05)}
+  .card:is(:hover,:focus-visible){transform:translateY(-4px)}
+  .card:is(:hover,:focus-visible) .mesh-cube span{box-shadow:inset 0 0 .27em #00dec273}
   .art .bounds{animation:trace 1s linear infinite}
-  .ascene g>circle{animation:beacon 1.6s ease-in-out infinite alternate}
+  .ascene .diorama g>circle{animation:beacon 1.6s ease-in-out infinite alternate}
   .art .orbit{animation:orbit 22s linear infinite}
 }
+@keyframes flyby{0%{transform:translate(-28px,68px) rotate(-6deg)}55%,100%{transform:translate(485px,7px) rotate(-8deg)}}
+@keyframes flyby-pass{0%{transform:translate(-28px,68px) rotate(-6deg)}80%,100%{transform:translate(485px,7px) rotate(-8deg)}}
+@keyframes signal{from{transform:scale(.65);opacity:1}to{transform:scale(1.65);opacity:0}}
+@keyframes turn-plus{0%,65%{transform:rotate(0)}83%{transform:rotate(90deg) scale(.72)}100%{transform:rotate(90deg)}}
+@keyframes spin-mesh{from{transform:rotateX(-28deg) rotateY(45deg)}to{transform:rotateX(-28deg) rotateY(405deg)}}
+@keyframes float-mesh{to{transform:translateY(-10%)}}
 @keyframes star-drift{to{transform:translate(40px,90px)}}
 @keyframes twinkle{from{opacity:.3}to{opacity:.9}}
 /* Each row expands to the next row's distance from the horizon. */
@@ -49,7 +66,14 @@ strong{color:#ffe8c2;font-weight:600}
 .aadd{color:#89d5ff;background:radial-gradient(ellipse at bottom,#20527c,#11182d 80%)}
 @media(max-width:1060px){.cards{grid-template-columns:repeat(2,1fr)}}
 .card{border-radius:15px;background:#101b2c;border:1px solid #304258;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,border-color .2s;--accent:#ff9951}
-.card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.card:is(:hover,:focus-visible){border-color:var(--accent)}
+.card-art{position:relative;container-type:inline-size}
+.flyby{transform:translate(128px,47px) rotate(-6deg)}
+.signal{transform-box:fill-box;transform-origin:center}
+.cube-stage{position:absolute;top:25%;left:41%;width:18%;aspect-ratio:1}
+.mesh-cube{width:100%;height:100%;font-size:18cqw;transform-style:preserve-3d;transform:rotateX(-28deg) rotateY(45deg)}
+.mesh-cube span{position:absolute;inset:0;border:1.5px solid #84fff1;box-shadow:inset 0 0 .18em #00dec24d;backface-visibility:hidden;background:linear-gradient(#3be5d98c 1px,transparent 1px),linear-gradient(90deg,#3be5d98c 1px,transparent 1px),#129c9a38;background-size:16.6667% 16.6667%}
+.mesh-cube span::after{content:'';position:absolute;inset:-3px;background:radial-gradient(circle,#d3fffa 2px,transparent 2.5px);background-size:calc(100% - 5px) calc(100% - 5px);background-position:center}
 .card:nth-child(2){--accent:var(--mint);border-color:#39867f;background:linear-gradient(160deg,#103139,#0c1d2a)}
 .card:nth-child(3){--accent:#c1adff}
 .art{display:block;width:100%;color:#40edda;background:radial-gradient(ellipse at bottom,#17626b,#0a1527 75%);border-bottom:1px solid #ffffff14}

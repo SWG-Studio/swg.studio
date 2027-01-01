@@ -35,7 +35,7 @@ test('assign an external shader alongside a generated surface and reopen both',a
   expect(Buffer.from(files[meta.materials[1]]).toString('ascii',8,12)).toBe('SSHT')
   await button('File').click()
   await button('New scene').click()
-  await button('SWG Tools').click()
+  await button('TRE library').click()
   await input.setInputFiles({name:'mixed.zip',mimeType:'application/zip',buffer})
   await expect(page.locator('summary').filter({hasText:'shader/custom/alloy.sht'})).toBeVisible()
   await expect(page.locator('summary').filter({hasText:'Vertex colors'})).toHaveCount(1)

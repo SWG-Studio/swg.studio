@@ -15,7 +15,7 @@ if (target && location.origin !== new URL(target).origin) {
   if (app === 'admin') {
     void import('./admin')
   } else if (app === '3d') {
-    document.title = '3D Studio · SWG Tools'
+    document.title = '3D Studio · SWG Studio'
     void import('./main')
   } else {
     void import('./portal')

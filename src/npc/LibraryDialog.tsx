@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Box, Check, ChevronRight, FileArchive, FolderOpen, Layers, MonitorPlay, Search, ShieldCheck, X } from 'lucide-react'
-import { toolsUrl } from '../links'
+import { StudioSwitcher } from '../StudioSwitcher'
 import { indexTreFiles, isStatic, mergeVolumes, type Catalog, type NpcDemo } from './treLibrary'
 import { animationCatalog } from './animation'
 import { inspectGeometry } from './appearance'
@@ -126,7 +126,7 @@ export function LibraryDialog({s, initial, close, open, create, inspect}: {
       if (entry?.isDirectory) void droppedFolder(entry as FileSystemDirectoryEntry).then(files=>link(files,true)).catch(e=>fail(problem(e)))
       else void link([...e.dataTransfer.files])
     }}>
-    <div className="npc-head"><img src="./mark.svg" alt=""/><strong>SWG Tools</strong><a href={toolsUrl} target="_blank" rel="noreferrer">swg.tools ↗</a>
+    <div className="npc-head"><StudioSwitcher current="3d"/>
       <button aria-label="Close library" disabled={!!busy} onClick={close}><X size={17}/></button>
     </div>
     <input ref={folder} type="file" aria-label="SWG game folder" hidden multiple onChange={e => {

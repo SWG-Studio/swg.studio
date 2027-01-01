@@ -25,8 +25,14 @@ fn local(url: &Url, path: &str) -> bool {
 }
 
 fn external(url: &str) -> bool {
-    url == "https://www.blender.org/download/"
-        || url.starts_with("cursor://anysphere.cursor-deeplink/mcp/install?")
+    matches!(
+        url,
+        "https://swg.tools/"
+            | "https://world.swg.studio/"
+            | "https://scene.swg.studio/"
+            | "https://3d.swg.studio/"
+            | "https://www.blender.org/download/"
+    ) || url.starts_with("cursor://anysphere.cursor-deeplink/mcp/install?")
         || url.starts_with("vscode:mcp/install?")
 }
 fn file_parts(bytes: &[u8]) -> Result<(&str, &[u8]), String> {
@@ -177,6 +183,10 @@ mod tests {
             "/studio-output.html"
         ));
         assert!(external("vscode:mcp/install?config=example"));
+        assert!(external("https://swg.tools/"));
+        assert!(external("https://world.swg.studio/"));
+        assert!(external("https://scene.swg.studio/"));
+        assert!(!external("https://world.swg.studio.example.org/"));
         assert!(!external("file:///private"));
     }
     #[test]

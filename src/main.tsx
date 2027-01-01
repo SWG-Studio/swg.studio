@@ -4,6 +4,8 @@ import { ArrowUpFromLine, Blocks, ChevronDown, CircleAlert, CircleCheck, Downloa
 import '@fontsource-variable/inter'
 import './style.css'
 import './workspace.css'
+import { StudioSwitcher } from './StudioSwitcher'
+import studioIcon from '../branding/workspace-avatar.png'
 import { channels, shapes, type Channel, type Kind, type Shape } from './project'
 import { Session, download } from './session'
 import { home } from './stage'
@@ -312,8 +314,8 @@ function Editor() {
       else if ([...e.dataTransfer.files].some(f=>/\.tre$/i.test(f.name))) showStart([...e.dataTransfer.files])
       else open(e.dataTransfer.files[0])
     }}>
-    {ui && <header key="header">
-      <button className="brand" title="TRE library" onClick={()=>showStart()}><img src="./mark.svg" alt=""/>SWG Tools</button>
+    {ui && <header key="header" inert={!!starting}>
+      <StudioSwitcher current="3d"/>
       <nav>
         <Menu label={<><span>File</span><Bars size={18}/></>} title="File" className="file-menu">{files}</Menu>
         <Menu label="Edit" title="Edit">
@@ -362,7 +364,7 @@ function Editor() {
     </header>}
     {ui&&<div className="workspaces" data-mode={workspace}>
       <div className="mode-tools" role="group" aria-label="Workspace tools">
-          <button onClick={chooseAvatar}><Layers size={15}/>TRE library</button>
+          <button title="TRE library" onClick={chooseAvatar}><Layers size={15}/>TRE library</button>
           <button onClick={()=>build()}><Blocks size={15}/>Model from parts</button>
           <button onClick={()=>importFile('.zip,.glb')}><FolderOpen size={15}/>Import</button>
           <button onClick={()=>toolDialog('Source files')}><ShieldCheck size={15}/>Source files</button>
@@ -379,7 +381,7 @@ function Editor() {
       {ui && <Chat {...{s,live,agent}}/>}
       {ui && <Viewport {...{s,fullscreen,toggleScreen,showPanel}}/>}
       {!ready && <div className="loading">{error ? <><h3>Couldn’t start the 3D viewport</h3><p>{error}</p>
-        <button className="secondary" onClick={()=>location.search='?webgl'}>Retry with WebGL 2</button></> : <><img src="./mark.svg" alt=""/>Loading SWG Tools…</>}</div>}
+        <button className="secondary" onClick={()=>location.search='?webgl'}>Retry with WebGL 2</button></> : <><img src={studioIcon} alt=""/>Loading SWG Studio…</>}</div>}
     </main>
     {ui && <>
       <aside className="right">

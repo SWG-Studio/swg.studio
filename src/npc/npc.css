@@ -17,10 +17,7 @@ dialog.npc-library {
 .npc-head,.npc-bottom,.npc-index,.npc-choice,.npc-flow { display:flex; align-items:center; gap:12px }
 .npc-head,.npc-bottom { padding:14px 26px; background:#0d1821; color:#b0c3cf }
 .npc-head { border-bottom:1px solid var(--line) }
-.npc-head strong { color:#fff; font-size:17px; letter-spacing:-.5px }
-.npc-head img { width:28px }
-.npc-head a { color:inherit; padding-left:12px; border-left:1px solid #425564; font-size:12px }
-.npc-head button,.npc-bottom button { margin-left:auto; padding:6px; border-radius:5px }
+.npc-head>button,.npc-bottom button { margin-left:auto; padding:6px; border-radius:5px }
 .npc-library button:hover { background:#1b3545 }
 .npc-body { padding:26px 30px 20px }
 .npc-intro { background:radial-gradient(ellipse at right,#28546a55,transparent 65%); margin:-26px -30px 0; padding:26px 30px 18px }

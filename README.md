@@ -8,6 +8,8 @@ Start with your game folder, a GLB conversion source or an SWG Tools rig ZIP. Ga
 
 ## Workspaces
 
+In any editor, select the **SWG Studio** logo in the upper left to switch apps or return to **SWG Tools**. Links open in a new tab so your current work stays open. The check mark identifies the active app. Use the arrow keys to move through the links and **Esc** to close the menu. In 3D Studio, choose **TRE library** in the toolbar to reopen your game files.
+
 One Docker image serves the launcher on `swg.tools` and all three apps on subdomains of `swg.studio`. Preserve the Host header. See the [Coolify configuration](docs/coolify.md). For local development use `localhost` and its subdomains on the Vite port.
 
 - **[3D Studio](https://3d.swg.studio/)** opens the editor and local TRE library described below.
