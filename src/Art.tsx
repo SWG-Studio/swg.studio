@@ -5,7 +5,7 @@ export function HeroMotion(){
   return <svg className="hero-motion" viewBox="0 0 1983 793" aria-hidden="true">
     <defs>
       <clipPath id="floor"><path d="M0 646H171Q281 755 432 755Q583 755 694 646H1983V793H0Z"/></clipPath>
-      <clipPath id="projection"><path d="M458 333L585 270 708 332V460L601 576H565L458 461Z"/></clipPath>
+      <clipPath id="projection"><circle cx="588" cy="394" r="102"/><path d="M468 457H699L601 574H565Z"/></clipPath>
       <linearGradient id="beam" x2="0" y2="1">
         <stop stopColor="#54ffff" stopOpacity=".05"/><stop offset="1" stopColor="#54ffff" stopOpacity=".55"/>
       </linearGradient>
@@ -25,7 +25,6 @@ export function HeroMotion(){
         <rect x="458" y="270" width="250" height="306" fill="url(#beam)"/>
         <rect className="scan" x="458" y="576" width="250" height="32" fill="url(#beam)"/>
       </g>
-      <path stroke="#beffff" strokeWidth="6" fill="none" d="M458 333L585 270 708 332V460L585 522 458 461ZM458 333L585 394 708 332M585 270V522"/>
     </g>
   </svg>
 }

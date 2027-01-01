@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-const BASE: &str = "https://swg.studio/desktop/";
+const BASE: &str = "https://swg.tools/desktop/";
 const PRODUCT: &str = "SWG-Studio";
 const PUBLIC_KEY: Option<&str> = option_env!("TAURI_SIGNING_PUBLIC_KEY");
 

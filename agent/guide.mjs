@@ -11,7 +11,7 @@ function signature({ name, description, inputSchema: { properties, required } })
 
 export function guide(link, { open, live, workspace }) {
   if(workspace)return [
-    '# SWG Studio',workspaceGuide(workspace),
+    workspace==='home'?'# SWG Tools':'# SWG Studio',workspaceGuide(workspace),
     'GET '+link+'/get_scene',
     'Send POST requests with a JSON object to '+link+'/<tool>. Preview responses contain PNG bytes.',
     ...workspaceTools(workspace).map(signature),

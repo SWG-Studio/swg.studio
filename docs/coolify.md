@@ -1,11 +1,11 @@
-# Deploy SWG Studio on Coolify
+# Deploy SWG Tools and the Studio apps on Coolify
 
-Deploy the web editor from [the Git repository](https://github.com/SWG-Tools/swg.tools). The [Dockerfile](../Dockerfile) builds the production bundle with Node.js 24. An unprivileged Nginx process serves it on port 8080. Projects, rendering and archive processing run in each visitor’s browser. The container has no database, user accounts or project storage. It also relays calls between an agent and the visitor who shared a link with it, and edits between the people in a live session.
+Deploy the launcher and editors from [the Git repository](https://github.com/SWG-Tools/swg.tools). The [Dockerfile](../Dockerfile) builds the production bundle with Node.js 24. An unprivileged Nginx process serves it on port 8080. Projects, rendering and archive processing run in each visitor’s browser. The default launcher needs no database. Private World Builder servers use the optional account registry described below. It also relays calls between an agent and the visitor who shared a link with it, and edits between the people in a live session.
 
 ## Configure the application
 
 1. In the target Coolify project and environment, select **+ New**, connect the repository and select the branch to deploy. Choose **Dockerfile** as the build pack. Coolify uses the checkout as the build context. [Dockerfile deployment guide](https://coolify.io/docs/applications/builds/dockerfile)
-2. Apply the settings below. Use **Add domain** once per hostname to attach all four domains to this application. Preserve the Host header. For another deployment, replace swg.studio with your own base domain throughout.
+2. Apply the settings below. Use **Add domain** once per hostname to attach the launcher and app domains to this application. Preserve the Host header. For self-hosted previews, use one base domain and its `world`, `3d` and `scene` subdomains.
 
 | Setting | Value |
 | --- | --- |
@@ -13,12 +13,13 @@ Deploy the web editor from [the Git repository](https://github.com/SWG-Tools/swg
 | Base Directory | `/` |
 | Dockerfile Location | `/Dockerfile` |
 | Ports Exposes | `8080` |
-| Domains | `https://swg.studio`, `https://world.swg.studio`, `https://3d.swg.studio`, `https://scene.swg.studio` |
+| Launcher | `https://swg.tools` |
+| Studio apps | `https://world.swg.studio`, `https://3d.swg.studio`, `https://scene.swg.studio` |
 | Host port mappings, volumes, build arguments and environment variables | Leave empty |
 
-3. If the root already points to Coolify, add CNAME records for `3d`, `world` and `scene` targeting `swg.studio`. Point all four hostnames at your Coolify proxy and make ports 80 and 443 reachable for a public TLS certificate. Enable HTTP to HTTPS redirection. The proxy terminates HTTPS and forwards HTTP to container port 8080. Keep port 8080 internal. [Coolify domains and HTTPS](https://coolify.io/docs/core/networking/domains)
+3. Point `swg.tools` and the three Studio app hostnames at your Coolify proxy. Keep `https://swg.studio` on the same container for old bookmarks. The browser sends launcher visits to `swg.tools` and direct editor links to `3d.swg.studio`, preserving the query and fragment. If using `www.swg.tools`, attach it to the same container too. Configure DNS for each attached host and make ports 80 and 443 reachable for a public TLS certificate. Enable HTTP to HTTPS redirection. The proxy terminates HTTPS and forwards HTTP to container port 8080. Keep port 8080 internal. [Coolify domains and HTTPS](https://coolify.io/docs/core/networking/domains)
 4. Leave the dashboard health check disabled to retain the image’s built-in check. If the dashboard manages checks, configure an HTTP GET to `http://127.0.0.1:8080/healthz` inside the container and expect status 200. A dashboard check replaces the image setting. [Coolify health checks](https://coolify.io/docs/applications/configuration/health-checks)
-5. Select **Deploy**, wait for a healthy status, then visit `https://swg.studio/healthz` and confirm it returns `ok`. Open 3D Studio from the landing page in a browser tab. Choose your local archives and open an appearance. Check **Pack NPC** and build a test kit. The editor prevents iframe embedding.
+5. Select **Deploy**, wait for a healthy status, then visit `https://swg.tools/healthz` and confirm it returns `ok`. Open [SWG Tools](https://swg.tools/) and check that each workspace opens on its Studio hostname. In 3D Studio, open the library. Choose your local archives and open an appearance. Check **Pack NPC** and build a test kit. The editor prevents iframe embedding.
 
 **Scene Builder** and **World Builder** serve the scene loader under `/assetviewer/scene/` on their respective subdomains. The container needs outbound HTTPS and DNS to reach `cuemu.galaxiesreborn.com`. Game archives stream on demand and stay out of the image. For a compatible mirror, set Docker build argument `SCENE_HOST` to its hostname, or set the same environment variable for Vite. Use a trusted origin because its loader scripts execute on the scene subdomain. Visit both locations in a WebGPU browser to verify rendering.
 

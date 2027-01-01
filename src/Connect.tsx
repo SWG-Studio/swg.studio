@@ -44,7 +44,8 @@ export function Connect({ agent, close }: { agent: AgentLink, close: () => void 
   }
   const local = /^http:\/\/(127\.0\.0\.1|(?:[a-z0-9-]+\.)?localhost)[:/]/.test(link)
   const server = { type: 'http', url: link }
-  const invite = agent.workspace ? 'Connect to my SWG Studio workspace. Read the private guide at '+link : inviteTo(link)
+  const workspace = agent.workspace === 'home' ? 'SWG Tools launcher' : 'SWG Studio workspace'
+  const invite = agent.workspace ? `Connect to my ${workspace}. Read the private guide at ${link}` : inviteTo(link)
 
   // The desktop app opens links in the system. A browser hands custom schemes to the app and stays on the page.
   const opens = (id: string, href: string) => ({ href, done: hint?.id === id ? hint.text : '', onClick: () => { agent.remember(); say({ id, text: 'Approve it there' }) } })

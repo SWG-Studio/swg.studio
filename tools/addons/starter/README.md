@@ -1,4 +1,4 @@
-# Studio add-on starter
+# SWG Tools add-on starter
 
 Run `docker build -t studio-addon .` and `docker run --rm --read-only --tmpfs /tmp -p 127.0.0.1:18080:8080 studio-addon`. Open http://127.0.0.1:18080/ and verify that /healthz returns ok.
 

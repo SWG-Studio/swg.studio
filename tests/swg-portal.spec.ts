@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test'
 import {readFile} from 'node:fs/promises'
 
-test('studio host links to three independent workspaces', async({page,baseURL})=>{
+test('Tools launcher links to three independent workspaces', async({page,baseURL})=>{
   const root=new URL(baseURL!)
   root.hostname='localhost'
   await page.goto(root.href)
@@ -12,9 +12,43 @@ test('studio host links to three independent workspaces', async({page,baseURL})=
   await expect(page.getByRole('link',{name:/HD texture renderer/})).toHaveAttribute('href','https://github.com/SWG-Tools/hd-rerender')
   await page.getByRole('link',{name:/World Builder/}).click()
   await expect(page.getByLabel('Planet overview')).toBeVisible()
-  await page.getByRole('link',{name:'SWG Studio'}).click()
+  await page.getByRole('link',{name:'SWG Tools'}).click()
   await page.setViewportSize({width:375,height:800})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
+})
+
+test('SWG Tools launches Studio apps on their own origins and keeps legacy links',async({page,baseURL})=>{
+  const preview=new URL(baseURL!)
+  preview.hostname='127.0.0.1'
+  // Serve the local build on the production hostnames without contacting the live site.
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url())
+    if(!/^(?:(?:www|world|3d|scene)\.)?swg\.(tools|studio)$/.test(url.hostname) ||
+        url.pathname.startsWith('/assetviewer/'))return route.abort()
+    await route.fulfill({response:await page.request.get(preview.origin+url.pathname+url.search)})
+  })
+  const home='https://swg.tools/'
+  await page.goto('https://swg.studio/?source=bookmark#tools')
+  await expect(page).toHaveURL(home+'?source=bookmark#tools')
+  await expect(page).toHaveTitle('SWG Tools · Star Wars Galaxies')
+  await expect(page.getByRole('heading',{name:'SWG Tools'}).locator('img')).toHaveJSProperty('naturalWidth',1983)
+  const favicon=await page.locator('link[rel="icon"]').getAttribute('href')
+  for(const [id,title] of [['world','World Builder'],['scene','Scene Builder'],['3d','3D Studio']]){
+    const url='https://'+id+'.swg.studio/'
+    const card=page.getByRole('link',{name:new RegExp(title)})
+    await expect(card).toHaveAttribute('href',url)
+    await card.click()
+    await expect(page).toHaveURL(url)
+    await expect(page).toHaveTitle(title+' · SWG Studio')
+    await expect(page.locator('link[rel="icon"]')).not.toHaveAttribute('href',favicon!)
+    const back=page.getByRole('link',{name:id==='3d'?/swg\.tools/:/SWG Tools/})
+    await expect(back).toHaveAttribute('href',home)
+    if(id!=='3d')await back.click()
+  }
+  await page.goto('https://world.swg.tools/?planet=naboo')
+  await expect(page).toHaveURL('https://world.swg.studio/?planet=naboo')
+  await page.goto(home+'?rig=1#example')
+  await expect(page).toHaveURL('https://3d.swg.studio/?rig=1#example')
 })
 
 test('game scenes use the viewer protocol and unload when leaving',async({page,baseURL})=>{

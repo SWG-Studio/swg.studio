@@ -22,7 +22,7 @@ test('serve only production assets and reject uploads',async({request},info)=>{
   for(const file of ['/character/human.bin','/tracking/face_landmarker.task','/studio-output.html']){
     expect((await request.head(file)).status(),file).toBe(404)
   }
-  expect(await home.text()).toContain('SWG Studio')
+  expect(await home.text()).toContain('SWG Tools')
   for(const path of ['/demo/demos.json','/client.tre','/private/work_unit.swgstudio','/private/patch.tre',
     '/proof/portrait.y4m','/src/main.tsx','/.git/config','/package.json','/.env']){
     expect((await request.head(path)).status(),path).toBe(404)

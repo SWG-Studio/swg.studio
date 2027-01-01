@@ -1,16 +1,18 @@
-![SWG Studio](branding/swg-studio.png)
+[![SWG Tools](branding/swg-tools.png)](https://swg.tools/)
 
-# SWG Studio
+# SWG Tools
 
-SWG Studio is a Star Wars Galaxies asset editor for the web and desktop. The site is configured for [swg.studio](https://swg.studio). Start with your game folder, a GLB conversion source or a Studio SWG rig ZIP. Game archives and starter characters are excluded from the distribution.
+[SWG Tools](https://swg.tools/) is a collection of open-source tools for Star Wars Galaxies. Choose an app on the website to open it in SWG Studio. The 3D editor also runs on desktop.
+
+Start with your game folder, a GLB conversion source or a Studio SWG rig ZIP. Game archives and starter characters are excluded from the distribution.
 
 ## Workspaces
 
-Open the root domain for the launcher. One Docker image serves every workspace. Point the root domain and its `3d`, `world` and `scene` subdomains at the same container and preserve the Host header. See the [Coolify configuration](docs/coolify.md). For local development use `localhost` and its subdomains on the Vite port.
+One Docker image serves the launcher on `swg.tools` and all three apps on subdomains of `swg.studio`. Preserve the Host header. See the [Coolify configuration](docs/coolify.md). For local development use `localhost` and its subdomains on the Vite port.
 
-- **3D Studio** opens the editor and local TRE library described below.
-- **World Builder** edits a full planet snapshot and opens linked 3D regions.
-- **Scene Builder** opens Theed starport on Naboo or Mos Eisley on Tatooine. Switch between Standard, Standard + PBR and HD + PBR, adjust the time of day and orbit the subject. The viewer requires WebGPU.
+- **[3D Studio](https://3d.swg.studio/)** opens the editor and local TRE library described below.
+- **[World Builder](https://world.swg.studio/)** edits a full planet snapshot and opens linked 3D regions.
+- **[Scene Builder](https://scene.swg.studio/)** opens Theed starport on Naboo or Mos Eisley on Tatooine. Switch between Standard, Standard + PBR and HD + PBR, adjust the time of day and orbit the subject. The viewer requires WebGPU.
 - **Editable sandbox** uses the local archive reader and world decoder. Select a complete pre-CU TRE set, or select matching TREs with a JSON or CFG archive profile and any required TOCs. Choose a planet, click the map, then choose **Load region**. Use arrow keys to adjust the target. Click the loaded terrain or Alt-click a structure to place a prop or imported GLB. Shift-click a snapshot object to select it for copying. The editable view uses Three.js with a single ground texture and static snapshot meshes. It omits animated actors, water and foliage. Save a scene before changing regions.
 - **[Add your tool](tools/addons)** explains kit and feature PRs, the standalone Docker contract and agent instructions.
 
@@ -173,7 +175,7 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5297
 ```
 
-For the offline client, run `npm run stage:swgweb -- "/path/to/Webclient/web"` before building. A plain checkout supports authoring and export and explains how to enable offline play. See [SWGWeb setup](docs/swgweb.md) and [deployment at swg.studio](docs/coolify.md). Keep all client TREs outside the site and Docker build.
+For the offline client, run `npm run stage:swgweb -- "/path/to/Webclient/web"` before building. A plain checkout supports authoring and export and explains how to enable offline play. See [SWGWeb setup](docs/swgweb.md) and [deploying SWG Tools and the Studio apps](docs/coolify.md). Keep all client TREs outside the site and Docker build.
 
 ## Desktop builds
 

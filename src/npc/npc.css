@@ -19,7 +19,7 @@ dialog.npc-library {
 .npc-head { border-bottom:1px solid var(--line) }
 .npc-head strong { color:#fff; font-size:17px; letter-spacing:-.5px }
 .npc-head img { width:28px }
-.npc-head span { padding-left:12px; border-left:1px solid #425564; font-size:12px }
+.npc-head a { color:inherit; padding-left:12px; border-left:1px solid #425564; font-size:12px }
 .npc-head button,.npc-bottom button { margin-left:auto; padding:6px; border-radius:5px }
 .npc-library button:hover { background:#1b3545 }
 .npc-body { padding:26px 30px 20px }
@@ -64,7 +64,7 @@ dialog.npc-library {
 .npc-report .npc-options button { flex:1 1 160px }
 @media(max-width:650px){
   .npc-head,.npc-bottom { padding:10px 14px }
-  .npc-head span,.npc-flow { display:none }
+  .npc-flow { display:none }
   .npc-body { padding:18px 14px }
   .npc-intro { margin:-18px -14px 0; padding:18px 14px }
   .npc-intro h1 { font-size:24px }

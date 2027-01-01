@@ -5,8 +5,8 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './serverAdmin.css'
-import mark from '../branding/swg-studio-avatar.png'
-import {repo,studioUrl} from './links'
+import mark from '../branding/swg-tools-icon-64.png'
+import {repo,studioUrl,toolsUrl} from './links'
 
 type Profile={id:string,host:string,planet:string,engine:'core3'|'source'|'bevy',key:string,expires:number}
 type Verified=Profile & {write:boolean,agents:boolean,verifiedAt:number,online:boolean}
@@ -70,7 +70,7 @@ export default function ServerAdmin(){
   }
   return <div className="server-admin">
     <div className="sa-top"><div className="sa-width">
-      <a href={studioUrl()} className="sa-brand"><img src={mark} alt=""/>SWG Studio</a>
+      <a href={toolsUrl} className="sa-brand"><img src={mark} alt=""/>SWG Tools</a>
       <a href={repo+'/blob/live/docs/private-worlds.md'} target="_blank" rel="noreferrer"><BookOpen/>Operator guide<ArrowUpRight/></a>
       {session&&<><span className="sa-account">{session.status.admin}</span>
         <button onClick={()=>logout()}><LogOut/>Sign out</button></>}
