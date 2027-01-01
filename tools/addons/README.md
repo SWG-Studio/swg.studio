@@ -1,6 +1,6 @@
 # Add your tool
 
-Contribute a kit item or feature directly to [SWG Studio](https://github.com/SWG-Studio/swg.studio), or propose a standalone web tool. [Open a pull request against live](https://github.com/SWG-Studio/swg.studio/compare/live?expand=1) from your fork. For early ideas, [start an issue](https://github.com/SWG-Studio/swg.studio/issues/new).
+Contribute a kit item or feature directly to [SWG Studio](https://github.com/SWG-Tools/swg.tools), or propose a standalone web tool. [Open a pull request against live](https://github.com/SWG-Tools/swg.tools/compare/live?expand=1) from your fork. For early ideas, [start an issue](https://github.com/SWG-Tools/swg.tools/issues/new).
 
 ## Pick a route
 

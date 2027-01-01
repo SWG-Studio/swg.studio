@@ -15,7 +15,7 @@ export function guide(link, { open, live, workspace }) {
     'GET '+link+'/get_scene',
     'Send POST requests with a JSON object to '+link+'/<tool>. Preview responses contain PNG bytes.',
     ...workspaceTools(workspace).map(signature),
-    'HD texture guide https://github.com/SWG-Studio/hd-rerender#readme'
+    'HD texture guide https://github.com/SWG-Tools/hd-rerender#readme'
   ].join('\n\n')
   const as = live ? '?as=Claude' : ''
   const quote = tool => live ? `'${link}/${tool}${as}'` : `${link}/${tool}`

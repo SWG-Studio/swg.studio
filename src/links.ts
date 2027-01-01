@@ -1,5 +1,5 @@
-export const repo = 'https://github.com/SWG-Studio/swg.studio'
-export const renderer = 'https://github.com/SWG-Studio/hd-rerender'
+export const repo = 'https://github.com/SWG-Tools/swg.tools'
+export const renderer = 'https://github.com/SWG-Tools/hd-rerender'
 export const guide = repo + '/blob/live/docs/agent.md'
 export function studioUrl(tool = '') {
   const url = new URL('/', location.href)

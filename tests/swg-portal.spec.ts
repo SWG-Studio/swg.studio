@@ -8,8 +8,8 @@ test('studio host links to three independent workspaces', async({page,baseURL})=
   for(const [title,prefix] of [['World Builder','world'],['3D Studio','3d'],['Scene Builder','scene']]){
     await expect(page.getByRole('link',{name:new RegExp(title)})).toHaveAttribute('href',root.href.replace('localhost',prefix+'.localhost'))
   }
-  await expect(page.getByRole('link',{name:/Add your tool/})).toHaveAttribute('href','https://github.com/SWG-Studio/swg.studio/tree/live/tools/addons')
-  await expect(page.getByRole('link',{name:/HD texture renderer/})).toHaveAttribute('href','https://github.com/SWG-Studio/hd-rerender')
+  await expect(page.getByRole('link',{name:/Add your tool/})).toHaveAttribute('href','https://github.com/SWG-Tools/swg.tools/tree/live/tools/addons')
+  await expect(page.getByRole('link',{name:/HD texture renderer/})).toHaveAttribute('href','https://github.com/SWG-Tools/hd-rerender')
   await page.getByRole('link',{name:/World Builder/}).click()
   await expect(page.getByLabel('Planet overview')).toBeVisible()
   await page.getByRole('link',{name:'SWG Studio'}).click()

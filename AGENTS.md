@@ -1,6 +1,6 @@
 # SWG Studio
 
-Work from the `live` branch of [SWG-Studio/swg.studio](https://github.com/SWG-Studio/swg.studio). This branch targets Star Wars Galaxies. Keep the library, editor, packagers and agent tools aligned. Read the [user guide](README.md), [native install guide](docs/npc-install.md) and [agent workflow](docs/agent.md). Use the local swg-asset-authoring skill for native art and client verification when available.
+Work from the `live` branch of [SWG-Tools/swg.tools](https://github.com/SWG-Tools/swg.tools). This branch targets Star Wars Galaxies. Keep the library, editor, packagers and agent tools aligned. Read the [user guide](README.md), [native install guide](docs/npc-install.md) and [agent workflow](docs/agent.md). Use the local swg-asset-authoring skill for native art and client verification when available.
 
 1. Use **Help → Connect Agent** for a private invite. Keep the link out of source files, logs and screenshots. Call `get_scene` and identify the selected model root. Recheck IDs after opening an asset.
 2. Use `list_character_options` with the linked TREs and `add_avatar` with the exact path. Start from Whole models. A mesh may represent only one body part or LOD.

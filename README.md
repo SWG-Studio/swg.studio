@@ -167,8 +167,8 @@ Compare your design with the [measurements from 13 client appearances](docs/npc-
 Use Node.js 24.2 or newer and a browser with WebGL 2 or WebGPU. Use WebGPU for offline gameplay.
 
 ```sh
-git clone -b live https://github.com/SWG-Studio/swg.studio.git
-cd swg.studio
+git clone -b live https://github.com/SWG-Tools/swg.tools.git
+cd swg.tools
 npm ci
 npm run dev -- --host 127.0.0.1 --port 5297
 ```

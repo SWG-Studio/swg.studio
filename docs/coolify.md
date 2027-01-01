@@ -1,6 +1,6 @@
 # Deploy SWG Studio on Coolify
 
-Deploy the web editor from [the Git repository](https://github.com/SWG-Studio/swg.studio). The [Dockerfile](../Dockerfile) builds the production bundle with Node.js 24. An unprivileged Nginx process serves it on port 8080. Projects, rendering and archive processing run in each visitor’s browser. The container has no database, user accounts or project storage. It also relays calls between an agent and the visitor who shared a link with it, and edits between the people in a live session.
+Deploy the web editor from [the Git repository](https://github.com/SWG-Tools/swg.tools). The [Dockerfile](../Dockerfile) builds the production bundle with Node.js 24. An unprivileged Nginx process serves it on port 8080. Projects, rendering and archive processing run in each visitor’s browser. The container has no database, user accounts or project storage. It also relays calls between an agent and the visitor who shared a link with it, and edits between the people in a live session.
 
 ## Configure the application
 
