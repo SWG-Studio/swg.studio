@@ -1,0 +1,26 @@
+.world-account{
+  flex:1 1 100%;min-width:0;padding:12px 14px;background:#0b1b28;
+  border:1px solid #294657;border-radius:8px;color:#b6c9db;overflow-wrap:anywhere
+}
+.world-account .wa-heading,.world-account.wa-heading,.world-account .wa-fields{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap
+}
+.world-account strong,.world-account label{color:#e5f0f7;font-weight:600}
+.world-account .wa-heading>svg,.world-account.wa-heading>svg{width:17px;height:17px;color:var(--mint)}
+.world-account .wa-fields{align-items:flex-end;margin-top:12px}
+.world-account .wa-fields label{display:grid;gap:5px;flex:1 1 140px;min-width:0;max-width:225px}
+.world-account .wa-fields input{font:inherit;background:#060e1a}
+.world-account :is(button,input):focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.world-account ul{margin:10px 0 0;padding:0;max-height:124px;overflow:auto;list-style:none}
+.world-account li{
+  display:grid;grid-template-columns:2fr 1.5fr 1fr 1fr;gap:10px;
+  padding:9px 0;border-top:1px solid #223949
+}
+.world-account li strong{color:#ffe8c2}
+.world-account p{margin:10px 0 0}
+@media(max-width:720px){
+  .world-account .wa-fields label{max-width:none;flex-basis:45%}
+  .world-account li{grid-template-columns:1fr 1fr}
+  .world-account .wa-heading span{flex-basis:100%}
+  .world-account .wa-heading .spacer{display:none}
+}

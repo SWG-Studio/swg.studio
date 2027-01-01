@@ -180,7 +180,7 @@ async function run(){
   if(action==='request')return requestEnrollment(url,info,privateKey)
   url.protocol=url.protocol==='http:'?'ws:':'wss:'
   url.pathname='/live/world'
-  const write=process.argv.includes('--write'),agents=process.argv.includes('--agents')
+  let write=process.argv.includes('--write'),agents=process.argv.includes('--agents')
   const editor=process.argv.find(arg=>arg.startsWith('--editor='))?.slice(9)
   demand(editor===undefined||/^[a-zA-Z0-9_.-]{1,24}$/.test(editor),'Use --editor=alias with a short non-secret editor name.')
   console.log('Pairing',info.host,info.engine,info.planet,'with',url.host,write?'READ/WRITE':'READ ONLY',agents?'AGENTS ENABLED':'NO AGENTS')
@@ -206,6 +206,9 @@ async function run(){
         stage='pending'
       }else if(stage==='pending'&&msg.type==='ready'){
         stage='ready'
+        write=write&&msg.write===true
+        agents=agents&&msg.agents===true
+        console.log('Effective permissions:',write?'READ/WRITE':'READ ONLY',agents?'AGENTS ENABLED':'NO AGENTS')
         console.log('Verified until',new Date(msg.expires).toISOString(), '· Ctrl+C to revoke')
       }else{
         demand(stage==='ready'&&(msg.type==='load'||write&&msg.type==='save')&&(!msg.agent||agents),'Access denied.')

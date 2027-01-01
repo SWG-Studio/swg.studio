@@ -61,6 +61,8 @@ The [web container workflow](../.github/workflows/web.yml) repeats the build, he
 
 ## Optional private servers
 
+Live pairing requires the dashboard and [individual World Builder grants](private-worlds.md#create-an-account-and-assign-servers). Upgrading from environment-only enrollment requires provisioning accounts. Existing verified servers start with no user assignments. Offline workspaces need no setup.
+
 For the [server dashboard](private-worlds.md#deploy-the-admin-dashboard), add `admin.swg.studio` as a CNAME and `https://admin.swg.studio` as another domain on the same container. Set `SWG_ADMIN_ORIGIN=https://admin.swg.studio` and `SWG_WORLD_ADMINS` at runtime. Mount persistent storage at `/var/lib/swg-studio` writable by UID 101. Use one replica with no overlapping deployments. The registry and detailed audit log live on this volume. Keep it outside the web root and back it up.
 
 Forward WebSocket upgrades for `/live/world`, preserve Host and overwrite the forwarded protocol at the TLS proxy. Keep all companion keys on the private realm. Leave the admin variables, `SWG_WORLD_DB` and `SWG_WORLD_TRUST` unset to disable server pairing and administration.

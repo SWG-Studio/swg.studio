@@ -123,7 +123,8 @@ class Member {
  */
 export function createLive() {
   const administration=createWorldAdmin()
-  const world=createWorldRelay(process.env.SWG_WORLD_TRUST,administration.registry)
+  // A static server key alone cannot grant editor access. Require the account registry.
+  const world=createWorldRelay('[]',administration.registry,(...args)=>relay.claimCommand(...args))
   const sessions = new Map()
   const ended = new Map()
   const sockets = new WebSocketServer({ noServer: true, maxPayload: limits.message, perMessageDeflate: { threshold: 4096 } })
@@ -229,7 +230,7 @@ export function createLive() {
     } catch (error) { reply(response, error.status ?? 500, { error: error.message }) }
   }
 
-  const relay = createRelay({ live: { target, blob } })
+  const relay = createRelay({ live: { target, blob }, administration })
 
   function leave(session, member) {
     if (!session.members.delete(member.id)) return

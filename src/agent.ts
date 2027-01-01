@@ -493,9 +493,12 @@ declare global {
 /** Keeps one private link open for agents. The link survives reloads until the user turns it off. */
 export type PortalBridge={
   workspace:'home'|'world'|'scene'
+  account?:string
+  retireInvite?:()=>void
   execute:(command:Command)=>Promise<Record<string,unknown>>
 }
 export class AgentLink {
+  inviteId=''
   get workspace(){return 'workspace' in this.studio&&'execute' in this.studio?this.studio.workspace:undefined}
   state: AgentState = 'off'
   link = ''
@@ -539,7 +542,7 @@ export class AgentLink {
   }
   /** Keep the link for the next visit. */
   remember() {
-    if (this.live) return
+    if (this.live || this.workspace==='world') return
     try { localStorage.setItem(store, this.secret) } catch { /* The link lasts until the tab closes. */ }
   }
   start = () => {
@@ -547,7 +550,7 @@ export class AgentLink {
     const run = this.run = new AbortController()
     if (!this.secret) {
       let saved = ''
-      try { saved = localStorage.getItem(store) ?? '' } catch { /* Storage is blocked. */ }
+      try { if(this.workspace!=='world')saved = localStorage.getItem(store) ?? '' } catch { /* Storage is blocked. */ }
       this.secret = /^[a-f0-9]{64}$/.test(saved) ? saved
         : Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('')
     }
@@ -559,7 +562,7 @@ export class AgentLink {
     this.run?.abort()
     if (this.session) void this.post('close').catch(() => {})
     if (!this.live) try { localStorage.removeItem(store) } catch { /* Storage is blocked. */ }
-    this.secret = this.session = ''
+    this.secret = this.session = this.inviteId = ''
     this.last = undefined
     this.set({ state: 'off', link: '', name: '', error: '', activity: [], pending: undefined })
   }
@@ -587,12 +590,14 @@ export class AgentLink {
       if (!host.base) throw new Refused(500, host.error || 'The agent connection could not start.')
       this.base = host.base
     } else this.base = new URL('agent/', document.baseURI).href
-    const response = await this.post('open', this.workspace?{'X-Studio-Workspace':this.workspace}:{}, {}, false, signal)
+    const account='account' in this.studio&&this.workspace==='world'?this.studio.account:undefined
+    const response = await this.post('open', this.workspace?{'X-Studio-Workspace':this.workspace}:{}, {account}, false, signal)
     // A plain file server answers with a page.
-    const { key, session } = await response.json().catch(() => ({}))
+    const { key, session, inviteId } = await response.json().catch(() => ({}))
     if (!key) throw new Refused(404, '')
     signal.throwIfAborted()
     this.session = session
+    this.inviteId=inviteId||''
     this.set({ state: this.name ? 'connected' : 'ready', link: this.base + key })
   }
 
@@ -614,6 +619,10 @@ export class AgentLink {
       } catch (error) {
         if (signal.aborted) return
         const status = error instanceof Refused ? error.status : 0
+        if(status===401&&this.workspace==='world'){
+          this.stop()
+          return this.set({state:'failed',error:'Sign in again to invite an agent to your server session.'})
+        }
         if (status === 410) { this.session = ''; continue }
         if (status === 409) { this.session = ''; return this.set({ state: 'moved' }) }
         if (!this.link && (status === 404 || status === 405 || status === 501)) {

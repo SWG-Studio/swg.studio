@@ -39,9 +39,14 @@ async function open(t,write=true,store){
     return ws
   }
   // A dashboard enrollment must become usable without restarting the relay.
-  if(store)await store.enroll(grant)
+  let session
+  if(store)session=await store.enroll(grant)
   else registry.trusted.set(key,enrollment(JSON.stringify([grant])).get(key))
   const editor=connect(true)
+  if(store){
+    await once(editor,'open')
+    send(editor,{type:'authenticate',token:session.token})
+  }
   const {code}=await next(editor)
   const operator=connect(false)
   const {challenge}=await next(operator)
@@ -72,6 +77,10 @@ test('admin approval and revocation take effect immediately and audit survives r
     const pending=await admin({action:'submit',request})
     proof=pending.dnsValue
     await admin({action:'approve',id:pending.id,confirmedPrivate:true,write:true,agents:true})
+    const {code}=await admin({action:'createUser',username:'builder'})
+    const session=await store.accounts.user({action:'activate',username:'builder',password:'test-only-password',code})
+    await admin({action:'grantUser',id:session.id,serverId:store.trusted.get(request.key).id,write:true,agents:true,reason:'Testing'})
+    return session
   }
   const {editor,operator,load,sessionId}=await open(t,true,store)
   await load()
@@ -86,10 +95,11 @@ test('admin approval and revocation take effect immediately and audit survives r
   t.after(()=>db.close())
   const {events}=await db.admin('operator',{action:'audit'})
   assert.deepEqual(events.map(e=>e.action),[
-    'session.ended','server.revoked','load.completed','load.requested','session.started','request.approved','request.submitted'
+    'session.ended','server.revoked','access.removed','load.completed','load.requested','session.started',
+    'access.granted','user.activated','user.created','request.approved','request.submitted'
   ])
-  assert.equal(events[4].identity,sessionId)
-  assert.ok(events[4].detail.includes(server.id))
+  assert.equal(events[5].identity,'builder · '+sessionId)
+  assert.ok(events[5].detail.includes(server.id))
 })
 
 test('relay separates agent drafts from acknowledged user saves and omits private fields',{timeout:6000},async t=>{

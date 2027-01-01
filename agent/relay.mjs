@@ -111,10 +111,27 @@ const mime = request => (request.headers['content-type'] ?? '').split(';')[0].tr
  * Set loopback for a server that only this computer can reach. agent/live.mjs passes live to
  * answer agents on /live/ links as well.
  */
-export function createRelay({ loopback = false, live } = {}) {
+export function createRelay({ loopback = false, live, administration } = {}) {
   const rooms = new Map()
+  // A world command is eligible for attribution only after delivery to a signed-in
+  // editor. Keep a short receipt because HTTP results and socket events can race.
+  const accounts=administration?.registry?.accounts
+  const receipts=new Map()
+  function claimCommand(user,id,tool){
+    const receipt=receipts.get(id)
+    if(!receipt||receipt.used||receipt.tool!==tool||receipt.room.gone||
+      receipt.room.user.sessionId!==user.sessionId||!accounts.valid(user)||receipt.expires<=Date.now())return
+    receipt.used=true
+    return receipt.room.inviteId
+  }
   const sweep = setInterval(() => {
+    for(const [id,item] of receipts)if(item.expires<=Date.now()||item.room.gone)receipts.delete(id)
     for (const [key, room] of rooms) {
+      if(room.user&&!accounts.valid(room.user)){
+        room.close('Account session ended.')
+        rooms.delete(key)
+        continue
+      }
       if (Date.now() - room.seen < limits.idle || room.commands.some(c => c.sent)) continue
       room.close(closed)
       rooms.delete(key)
@@ -143,20 +160,32 @@ export function createRelay({ loopback = false, live } = {}) {
       const key = editorKey(secret)
       let room = rooms.get(key)
       if (action === 'open') {
-        await body(request, 1024)
+        const data=await body(request, 1024)
+        const workspace=request.headers['x-studio-workspace']
+        const token=workspace==='world'&&parse(data)?.account
+        const user=token&&administration?.openAgent(request,token)
         if (!room && rooms.size >= limits.rooms) throw new HttpError(503, 'Too many studios are connected. Try again later.')
         room?.close('The studio was reloaded or opened in another tab. Look at the scene, then try again.')
         rooms.set(key, room = new Room(key))
-        const workspace=request.headers['x-studio-workspace']
         if(['home','scene','world'].includes(workspace))room.workspace=workspace
-        return reply(response, 200, { key, session: room.session }, cors)
+        if(user){
+          room.user=user
+          room.inviteId=randomUUID()
+        }
+        return reply(response, 200, { key, session: room.session,inviteId:room.inviteId }, cors)
       }
       if (!room) throw new HttpError(410, 'Session ended.')
       if (request.headers['x-studio-session'] !== room.session) throw new HttpError(409, 'Another tab is using this link.')
       room.seen = Date.now()
       if (action === 'poll') {
         await body(request, 1024)
-        return reply(response, 200, await room.poll(cancel => response.once('close', cancel)), cors)
+        const deliver=await room.poll(cancel => response.once('close', cancel))
+        if(room.user){
+          if(room.gone||!accounts.valid(room.user))throw new HttpError(401,'Account session ended.')
+          const cmd=deliver.command
+          if(cmd&&!receipts.has(cmd.id))receipts.set(cmd.id,{room,tool:cmd.tool,expires:Date.now()+limits.call})
+        }
+        return reply(response, 200, deliver, cors)
       }
       if (action === 'close') {
         rooms.delete(key)
@@ -187,6 +216,7 @@ export function createRelay({ loopback = false, live } = {}) {
   function send(key, name, args, file, by) {
     const room = rooms.get(key)
     if (!room || room.gone) throw new HttpError(503, closed)
+    if(room.user&&!accounts.valid(room.user))throw new HttpError(401,'Account session ended.')
     if (!room.agent) room.greet('Agent')
     return room.send(name, args, file, by)
   }
@@ -307,7 +337,7 @@ export function createRelay({ loopback = false, live } = {}) {
     return true
   }
   return Object.assign(handler, {
-    rooms, send,
+    rooms, send, claimCommand,
     close(key, reason) {
       rooms.get(key)?.close(reason)
       rooms.delete(key)

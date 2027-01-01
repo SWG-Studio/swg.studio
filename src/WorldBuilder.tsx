@@ -13,7 +13,8 @@ import {orientation} from './sceneEdit'
 import {planets,type Triple} from './sceneProject'
 import {form,chunk,ints} from './swg'
 import {buildTre,readTre,treFile,type Tre,type TreEntry} from './tre'
-import {useWorkspace} from './workspaceBridge'
+import {useWorkspace,useAgentAccount} from './workspaceBridge'
+import WorldAccount from './WorldAccount'
 import {engines,liveSnapshot,useWorldServer,type LiveProp} from './worldServer'
 import {studioUrl} from './links'
 import './world.css'
@@ -63,6 +64,7 @@ export default function WorldBuilder(){
   const input=useRef<HTMLInputElement>(null)
   const folder=useRef<HTMLInputElement>(null)
   const server=useWorldServer(),grant=server.grant
+  useAgentAccount(server.authToken)
   const [serverPanel,panel]=useState(false)
   const [linked,link]=useState<{grant:NonNullable<typeof grant>,revision:string,templates:string[],saved:Uint8Array}>()
   const attached=!!grant&&linked?.grant===grant
@@ -102,12 +104,12 @@ export default function WorldBuilder(){
     history([...past.slice(-Math.min(29,Math.floor(64000000/(bytes.length+(trn?.length??0))))),frame])
     redo([]);setFrame({data:bytes,selection:id,terrain:trn,terrainChanged});fail('')
   }
-  function step(forward:boolean,agent=false){
+  function step(forward:boolean,commandId?:string){
     const stack=forward?future:past,last=stack.at(-1)
     if(!last)throw Error('No more edits.')
     if(forward){history([...past,frame]);redo(stack.slice(0,-1))}
     else{redo([...future,frame]);history(stack.slice(0,-1))}
-    if(attached)server.draft(forward?'redo':'undo',agent,last.data)
+    if(attached)server.draft(forward?'redo':'undo',!!commandId,last.data,commandId)
     setFrame(last)
     return {selection:last.selection===undefined?null:'ws-'+last.selection}
   }
@@ -118,7 +120,7 @@ export default function WorldBuilder(){
     if(root&&focus)update({east:root.position.x,north:root.position.z,zoom:Math.max(16,view.zoom)})
     return root?describe(id!,root):null
   }
-  function edit(action:string,id=selection,value?:Triple|number,agent=false){
+  function edit(action:string,id=selection,value?:Triple|number,commandId?:string){
     if(id===undefined||!roots.has(id))throw Error('Select an object first.')
     const doc=snapshot(data),o=doc.roots.get(id)!
     let next:number|undefined=id
@@ -135,10 +137,10 @@ export default function WorldBuilder(){
     }
     const bytes=doc.finish()
     commit(bytes,next)
-    if(attached)server.draft(action,agent,bytes)
+    if(attached)server.draft(action,!!commandId,bytes,commandId)
     return next===undefined?{deleted:'ws-'+id}:describe(next,snapshot(bytes).roots.get(next)!)
   }
-  function add(asset:string,position:Triple,agent=false){
+  function add(asset:string,position:Triple,commandId?:string){
     if(linked&&!linked.templates.includes(asset))throw Error('Choose a template approved by the server.')
     if(!/^object\/(?:[\w-]+\/)+shared_[\w.-]+\.iff$/.test(asset)||asset.length>240||asset.includes('..'))
       throw Error('Use a shared template path such as object/static/item/shared_item_tool_radio.iff.')
@@ -146,7 +148,7 @@ export default function WorldBuilder(){
     const doc=snapshot(data),key=doc.add(asset,new T.Quaternion(),new T.Vector3(...position))
     const bytes=doc.finish()
     commit(bytes,key)
-    if(attached)server.draft('place_template',agent,bytes)
+    if(attached)server.draft('place_template',!!commandId,bytes,commandId)
     return describe(key,snapshot(bytes).roots.get(key)!)
   }
   function reset(bytes:Uint8Array,name:string,target:string){
@@ -155,16 +157,22 @@ export default function WorldBuilder(){
     link(undefined);setTemplate('');setFrame({data:bytes});history([]);redo([]);setSource(name);choose(target)
     setView(initial);browse(0);search('');category('all');setAtlas(undefined);showTerrain(false)
   }
+  useEffect(()=>{
+    if(linked&&!server.authToken){
+      enter(false)
+      reset(empty(),'Untitled',planet)
+    }
+  },[server.authToken,linked])
   function beginPair(){
     panel(true)
     return server.connect()
   }
-  async function loadServer(agent:boolean,replace=false){
+  async function loadServer(commandId?:string,replace=false){
     if(!grant)throw Error('Complete server verification first.')
     if((past.length||roots.size||terrain)&&!replace)throw Error('Save your work first. Set replace only with permission.')
     report('Loading verified server objects…');fail('')
     try{
-      const result=await server.call('load',agent)
+      const result=await server.call('load',!!commandId,undefined,commandId)
       const bytes=liveSnapshot(result.objects!)
       if(!Array.isArray(result.templates)||result.templates.length>512||
         !result.templates.every(path=>typeof path==='string'&&path.length<=200))throw Error('Invalid server template catalog.')
@@ -175,7 +183,7 @@ export default function WorldBuilder(){
       return {revision:result.revision,count:result.objects!.length,planet:target,templates:result.templates}
     }finally{report('')}
   }
-  async function saveServer(agent:boolean,expected?:string){
+  async function saveServer(commandId?:string,expected?:string){
     if(!attached||!linked||!grant||grant.planet!==planet.toLowerCase())throw Error('Load this server layer first.')
     if(expected!==linked.revision)throw Error('Review the current server revision first.')
     if(roots.size>500)throw Error('The live layer supports up to 500 props.')
@@ -185,7 +193,7 @@ export default function WorldBuilder(){
     })
     report('Waiting for server acknowledgement…');fail('')
     try{
-      const result=await server.call('save',agent,{objects,revision:linked.revision})
+      const result=await server.call('save',!!commandId,{objects,revision:linked.revision},commandId)
       if(result.count!==objects.length)throw Error('Unexpected acknowledgement. Reload this layer.')
       link({...linked,revision:result.revision,saved:data})
       return {count:result.count,revision:result.revision}
@@ -285,7 +293,7 @@ export default function WorldBuilder(){
     window.addEventListener('keydown',shortcut)
     return ()=>window.removeEventListener('keydown',shortcut)
   })
-  useWorkspace(async({tool,args})=>{
+  useWorkspace(async({tool,args,id:commandId})=>{
     if(tool==='server_status')return serverStatus
     if(tool==='connect_server'&&!busy)return beginPair()
     if(tool==='disconnect_server'&&!busy){
@@ -293,8 +301,8 @@ export default function WorldBuilder(){
       server.disconnect();return {disconnected:true}
     }
     if(locked)throw Error('Agent access to this private layer is disabled.')
-    if(tool==='load_server'&&!busy)return loadServer(true,args.replace===true)
-    if(tool==='save_server'&&!busy)return saveServer(true,String(args.revision))
+    if(tool==='load_server'&&!busy)return loadServer(commandId,args.replace===true)
+    if(tool==='save_server'&&!busy)return saveServer(commandId,String(args.revision))
     if(tool==='get_scene')return {workspace:'world',server:serverStatus,terrain:!!terrain,terrainMode,planet,source,busy,error,objects:roots.size,view,selected,
       actions:['server_status','connect_server','load_server','save_server','disconnect_server','get_terrain','sample_height','sculpt_terrain','paint_texture','set_water_level','export_terrain','search_world','inspect_hierarchy','select_object','move_object','rotate_object','duplicate_object','delete_object','place_template','set_radius','undo','redo','export_scene']}
     if(busy)throw Error('Wait until loading completes.')
@@ -333,15 +341,15 @@ export default function WorldBuilder(){
     }
     const id=args.id===undefined?selection:Number(String(args.id).replace(/^ws-/,''))
     if(tool==='select_object')return {selected:select(args.id===undefined?undefined:id,true)}
-    if(tool==='undo'||tool==='redo')return step(tool==='redo',true)
+    if(tool==='undo'||tool==='redo')return step(tool==='redo',commandId)
     if(tool==='export_scene')return download(String(args.format))
-    if(tool==='place_template')return add(String(args.path),args.position as Triple,true)
+    if(tool==='place_template')return add(String(args.path),args.position as Triple,commandId)
     if(['move_object','rotate_object','duplicate_object','delete_object','set_radius'].includes(tool))
-      return edit(tool,id,(args.position??args.rotation??args.radius) as Triple|number,true)
+      return edit(tool,id,(args.position??args.rotation??args.radius) as Triple|number,commandId)
     throw Error('Open a 3D region to use regional tools.')
   },!region)
   if(region)return <SceneBuilder world={{planet,files,terrain,agentLocked:locked,data:blank?undefined:data,east:Math.round(view.east),north:Math.round(view.north),
-    back:bytes=>{
+    audit:attached?server.regionEdit:undefined,back:bytes=>{
       if(bytes){
         commit(bytes)
         if(attached)server.draft('region',false,bytes)
@@ -371,16 +379,17 @@ export default function WorldBuilder(){
       <button className="accent" disabled={!!busy} onClick={()=>enter(true)}><Box/>3D region</button>
     </section>
     {serverPanel&&<section className="world-bar server-panel">
+      <WorldAccount account={server.account}/>
       {grant?.auditing&&<small>Server activity and layer edits are logged.</small>}
       {grant?<><strong>{engines[grant.engine]} · {grant.host}</strong>
         <small>{grant.planet} · {grant.write?'Read/write':'Read only'} · Agents {grant.agents?'enabled':'off'} · Expires {new Date(grant.expires).toLocaleTimeString()}</small>
         <button disabled={!!busy} onClick={()=>{
           if((past.length||roots.size||terrain)&&!confirm('Replace the open world with the verified server layer?'))return
-          void loadServer(false,true).catch(e=>fail(String(e)))
+          void loadServer(undefined,true).catch(e=>fail(String(e)))
         }}>{attached?'Reload objects':'Load server objects'}</button>
         <button className="accent" disabled={!!busy||!attached||!grant.write||linked?.saved===data} onClick={()=>{
           if(confirm('Replace the private layer on '+grant.host+' with '+roots.size+' objects?'))
-            void saveServer(false,linked?.revision).catch(e=>fail(String(e)))
+            void saveServer(undefined,linked?.revision).catch(e=>fail(String(e)))
         }}>Save to server</button>
         {attached&&<small>{linked?.saved===data?'In sync':'Local edits'} · {linked?.revision.slice(0,8)}</small>}
       </>:server.connecting?<><strong>Waiting for server operator</strong>
@@ -388,7 +397,7 @@ export default function WorldBuilder(){
         <small>Enter this code in the approved server console within three minutes.</small></>:<>
         <strong>Private development realms</strong>
         <small>Core3 · SWG Source · Bevy. Requires a registered operator and running Studio add-on.</small>
-        <button className="accent" disabled={!!busy} onClick={()=>attempt(beginPair)}>Request pairing</button>
+        <button className="accent" disabled={!!busy||!server.canPair} onClick={()=>attempt(beginPair)}>Request pairing</button>
         {server.error&&<span role="alert">{server.error}</span>}
       </>}
       <a href="https://github.com/SWG-Studio/swg.studio/blob/live/docs/private-worlds.md" target="_blank" rel="noreferrer">Operator guide ↗</a>

@@ -50,7 +50,8 @@ function diff(previous,current){
   return changes
 }
 
-export function createWorldRelay(config=process.env.SWG_WORLD_TRUST,registry){
+export function createWorldRelay(config=process.env.SWG_WORLD_TRUST,registry,claimCommand){
+  const accounts=registry?.accounts
   const trusted=registry?.trusted??enrollment(config)
   const pending=new Map(),sessions=new Map(),active=registry?.online??new Set()
   const wss=new WebSocketServer({noServer:true,maxPayload:512*1024,perMessageDeflate:false})
@@ -72,11 +73,16 @@ export function createWorldRelay(config=process.env.SWG_WORLD_TRUST,registry){
     // Never allow an unavailable audit store to keep a revoked session open.
     try{
       const req=pair.request
-      if(req)audit(pair,req.actor,req.type+'.uncertain','Connection ended before acknowledgement.',req.proposal)
+      if(req)audit(pair,req.actor,req.type+'.uncertain','Connection ended before acknowledgement.',{...req.proposal,agentId:req.agentId})
       audit(pair,'system','session.ended',detail)
     }catch{console.error('World session close could not be recorded.')}
   }
   registry?.onRevoke(key=>end(sessions.get(key),'Server authorization revoked.'))
+  accounts?.onChange(({id,key})=>{
+    for(const p of [...pending.values(),...sessions.values()]){
+      if(p.user?.id===id&&(!key||!p.key||p.key===key))end(p,'User access changed.')
+    }
+  })
   function handle(socket,editor){
     let pair,challenge,waiting=false
     const reject=()=>socket.close(1008,'Private server authorization required')
@@ -93,15 +99,18 @@ export function createWorldRelay(config=process.env.SWG_WORLD_TRUST,registry){
       clearInterval(beat);clearTimeout(deadline)
       end(pair,editor?'Editor disconnected.':'Operator disconnected.')
     })
-    if(editor){
-      if(!Array.from(trusted.values()).some(g=>g.expires>Date.now())){
-        send(socket,{type:'error',message:'This Studio has no approved private servers.'})
+    function begin(user){
+      if(!Array.from(trusted).some(([key,g])=>g.expires>Date.now()&&(!accounts||accounts.can(user,key)))){
+        send(socket,{type:'error',message:'No approved private servers are assigned to this account.'})
         return reject()
       }
       const code=token()
-      pair={code,editor:socket,deadline}
+      pair={code,editor:socket,deadline,user}
       pending.set(code,pair)
       send(socket,{type:'pair',code})
+    }
+    if(editor){
+      if(!accounts)begin()
     }else{
       challenge=token()
       send(socket,{type:'challenge',challenge})
@@ -110,36 +119,71 @@ export function createWorldRelay(config=process.env.SWG_WORLD_TRUST,registry){
       try{
         if(socket.readyState!==1||binary)return reject()
         const msg=JSON.parse(data.toString())
+        if(editor&&!pair&&accounts){
+          const user=msg.type==='authenticate'&&accounts.resolve(msg.token)
+          if(!user){
+            send(socket,{type:'error',message:'Sign in to World Builder first.'})
+            return reject()
+          }
+          return begin(user)
+        }
         if(!editor&&!pair){
           const grant=trusted.get(msg.key),p=pending.get(msg.code)
           if(!grant||!p||p.editor.readyState!==1||active.has(msg.key)||grant.expires<=Date.now())return reject()
           const {host,engine,planet}=grant
           if(msg.host!==host||msg.engine!==engine||msg.planet!==planet)return reject()
-          const write=msg.write===true,agents=msg.agents===true
+          let write=msg.write===true,agents=msg.agents===true
           if((write&&grant.write!==true)||(agents&&grant.agents!==true))return reject()
           const label=msg.editor
           if(label!==undefined&&(typeof label!=='string'||!/^[a-zA-Z0-9_.-]{1,24}$/.test(label)))return reject()
           const payload=JSON.stringify(['swgs-world-v1',challenge,msg.code,host,engine,planet,write,agents,...(label?[label]:[])])
           if(!verify(null,Buffer.from(payload),grant.publicKey,Buffer.from(msg.signature,'base64')))return reject()
           const sessionId=randomUUID()
-          const context={host,engine,planet,identity:label?label+' · '+sessionId:sessionId}
+          const username=p.user?.username
+          const context={host,engine,planet,username,identity:username?username+' · '+sessionId:sessionId}
+          if(accounts){
+            const rights=accounts.can(p.user,msg.key)
+            if(!rights){
+              audit({context},'user','session.denied','No grant for this server.')
+              return reject()
+            }
+            write=write&&rights.write
+            agents=agents&&rights.agents
+          }
           const grantId=typeof grant.id==='string'&&/^[a-f0-9-]{36}$/.test(grant.id)?' · grant '+grant.id:''
           audit({context},'system','session.started',
             (write?'Read and write':'Read only')+(agents?' with agents.':' without agents.')+grantId)
           pair=p
           clearTimeout(deadline);clearTimeout(pair.deadline)
           pending.delete(pair.code);active.add(msg.key);sessions.set(msg.key,pair)
-          const expires=Math.min(Date.now()+1800000,grant.expires)
+          const expires=Math.min(Date.now()+1800000,grant.expires,p.user?.expires??Infinity)
           Object.assign(pair,{key:msg.key,operator:socket,write,agents,expires,context})
           pair.timer=setTimeout(()=>end(pair,'Session expired.'),expires-Date.now())
           pair.timer.unref()
-          send(socket,{type:'ready',expires})
+          send(socket,{type:'ready',expires,write,agents})
           send(pair.editor,{type:'verified',host,engine,planet,write,agents,expires,sessionId,auditing:!!registry})
           return
         }
         if(!pair?.operator||pair.ended||!trusted.has(pair.key)||Date.now()>=pair.expires)return reject()
         if(editor){
           const {type,id}=msg,agent=msg.agent===true,actor=agent?'agent':'user'
+          const rights=accounts?.can(pair.user,pair.key)
+          if(accounts&&(!rights||pair.write&&!rights.write||pair.agents&&!rights.agents))return end(pair,'Access expired.')
+          const tool=type==='edit'||type==='regionEdit'?msg.action:type+'_server'
+          const agentId=accounts&&agent?claimCommand?.(pair.user,msg.commandId,tool):undefined
+          if(accounts&&(agent?!agentId||!pair.agents:msg.commandId!==undefined)){
+            audit(pair,'user','command.denied','Missing or unauthorized agent command.')
+            return reject()
+          }
+          if(type==='regionEdit'){
+            if(!registry||!pair.draft||agent&&!pair.agents||
+              !['place_asset','duplicate_object','delete_object','move_object','rotate_object','scale_object','transform',
+                'snap_to_grid','snap_to_terrain','group_objects','ungroup_objects','undo'].includes(msg.action))return
+            if(!Array.isArray(msg.ids)||!msg.ids.length||msg.ids.length>2000||
+              msg.ids.some(id=>typeof id!=='string'||!/^(ws-\d{1,10}|[a-f0-9-]{36})$/.test(id)))return
+            audit(pair,actor,'region.'+msg.action,'3D region draft · '+msg.ids.join(', '),{revision:pair.revision,agentId})
+            return
+          }
           if(type==='edit'){
             // Editor-reported drafts are advisory. Never advance the acknowledged
             // layer or send a draft to the game, even in a writable session.
@@ -149,28 +193,28 @@ export function createWorldRelay(config=process.env.SWG_WORLD_TRUST,registry){
             try{draft=layer(msg.objects)}catch{return}
             const changes=diff(pair.draft,draft)
             if(!changes.length)return
-            audit(pair,actor,'draft.'+msg.action,changes.length===1?'1 local prop change.':changes.length+' local prop changes.',{changes,revision:pair.revision})
+            audit(pair,actor,'draft.'+msg.action,changes.length===1?'1 local prop change.':changes.length+' local prop changes.',{changes,revision:pair.revision,agentId})
             pair.draft=draft
             return
           }
           if(!['load','save'].includes(type))return reject()
           if(pair.request||type==='save'&&!pair.write||agent&&!pair.agents||!Number.isSafeInteger(id)){
-            audit(pair,actor,type+'.denied','Invalid request or insufficient permissions.')
+            audit(pair,actor,type+'.denied','Invalid request or insufficient permissions.',{agentId})
             return reject()
           }
-          const request={id,type,actor}
+          const request={id,type,actor,agentId}
           if(registry&&type==='save'){
             if(!pair.objects||pair.revision!==msg.revision){
-              audit(pair,actor,'save.denied','No matching loaded revision.')
+              audit(pair,actor,'save.denied','No matching loaded revision.',{agentId})
               return send(socket,{type:'result',id,error:'Load the current revision first.'})
             }
             try{request.objects=layer(msg.objects)}catch{
-              audit(pair,actor,'save.denied','Invalid prop list.')
+              audit(pair,actor,'save.denied','Invalid prop list.',{agentId})
               return send(socket,{type:'result',id,error:'Invalid prop list.'})
             }
             request.proposal={previous:pair.revision,changes:diff(pair.objects,request.objects)}
           }
-          audit(pair,actor,type+'.requested',type==='save'?'Save requested.':'Load requested.',request.proposal)
+          audit(pair,actor,type+'.requested',type==='save'?'Save requested.':'Load requested.',{...request.proposal,agentId})
           pair.request=request
           send(pair.operator,{id,type,revision:msg.revision,objects:msg.objects,agent})
         }else{
@@ -181,7 +225,7 @@ export function createWorldRelay(config=process.env.SWG_WORLD_TRUST,registry){
               const uncertain=msg.error==='Game status uncertain. Prior file restored. Verify the server before retrying.'||
                 msg.error==='World changed externally. Check the server before retrying.'
               audit(pair,req.actor,req.type+(uncertain?'.uncertain':'.failed'),
-                uncertain?'Check game state before retrying.':'Server rejected the request.')
+                uncertain?'Check game state before retrying.':'Server rejected the request.',{agentId:req.agentId})
             }else{
               const {revision}=msg
               if(typeof revision!=='string'||!/^[0-9a-f]{32}$/.test(revision))return reject()
@@ -189,7 +233,7 @@ export function createWorldRelay(config=process.env.SWG_WORLD_TRUST,registry){
               const objects=req.type==='save'?req.objects:layer(msg.objects)
               const count=req.type==='save'?req.proposal.changes.length:objects.size
               const detail=(req.type==='save'?'Changed ':'Loaded ')+count+(count===1?' prop.':' props.')
-              audit(pair,req.actor,req.type+'.completed',detail,{...req.proposal,revision})
+              audit(pair,req.actor,req.type+'.completed',detail,{...req.proposal,revision,agentId:req.agentId})
               Object.assign(pair,{revision,objects,draft:objects})
             }
           }

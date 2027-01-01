@@ -91,7 +91,14 @@
 .server-admin dialog .sa-head{margin-bottom:18px}
 .server-admin dialog .sa-head button{padding:9px}
 .server-admin dialog .sa-actions{justify-content:flex-end;border-top:1px solid var(--line);padding-top:18px;margin-top:22px}
-.server-admin dialog :is(input[type=text],textarea){width:100%;margin-top:6px}
+.server-admin dialog :is(input[type=text],input[type=password],textarea,select){width:100%;margin-top:6px}
+.server-admin dialog>small+form{margin-top:16px}
+.server-admin dialog select{margin-bottom:8px}
+.server-admin dialog p a{display:inline-flex;vertical-align:middle;color:var(--mint)}
+.server-admin .sa-token{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.sa-access{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
+.sa-access>div:first-child{flex:1 1 200px}
+.server-admin label:has(input:disabled){opacity:.65;cursor:default}
 .server-admin dialog textarea{resize:vertical;font:13px/1.5 monospace}
 .server-admin dialog label:has(input[type=checkbox]){cursor:pointer;padding:5px 0}
 .server-admin input[type=checkbox]{min-height:0;width:17px;height:17px;margin:0;accent-color:var(--mint);flex-shrink:0}
@@ -124,7 +131,7 @@
 @media(max-width:480px){
   .server-admin .sa-row,.server-admin button.sa-event{grid-template-columns:1fr;gap:10px}
   .sa-row small{margin:1px 0}
-  .server-admin .sa-tabs{gap:5px;justify-content:space-between}
+  .server-admin .sa-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
   .server-admin .sa-brand{font-size:17px;gap:6px}
   .server-admin .sa-top .sa-width{gap:8px}
 }

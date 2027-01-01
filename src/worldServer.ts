@@ -9,6 +9,83 @@ type Grant={host:string,engine:'core3'|'source'|'bevy',planet:string,write:boole
 type Result={revision:string,objects?:LiveProp[],templates?:string[],count?:number}
 type Request={id:number,accept:(result:Result)=>void,reject:(error:Error)=>void,timer:number}
 export const engines={core3:'Core3',source:'SWG Source',bevy:'Bevy'}
+type Access=Pick<Grant,'host'|'engine'|'planet'|'write'|'agents'>&{serverId:string}
+type User={id:string,username:string,expires:number,grants:Access[]}
+type Credentials={username:string,password:string,code?:string}
+class Expired extends Error {}
+
+async function accountRequest(action:string,token?:string,credentials?:Credentials){
+  const res=await fetch('/live/account',{
+    method:'POST',credentials:'omit',cache:'no-store',mode:'same-origin',redirect:'error',
+    headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+    body:JSON.stringify({action,...credentials}),signal:AbortSignal.timeout(20000),keepalive:action==='logout'
+  })
+  if(token&&(res.status===401||res.status===403))throw new Expired('Access expired or revoked. Sign in again.')
+  const data=await res.json().catch(()=>null)
+  if(!res.ok||!data)throw Error(data?.error||'Unable to reach the account service.')
+  return data
+}
+
+// Session credentials stay outside editor state, agent status and project exports.
+function useAccount(disconnect:()=>void){
+  const [required,requireLogin]=useState<boolean>()
+  const [user,setUser]=useState<User>()
+  const [error,fail]=useState('')
+  const [busy,setBusy]=useState(false)
+  const token=useRef<string|undefined>(undefined)
+  const version=useRef(0)
+  function logout(reason=''){
+    ++version.current
+    const auth=token.current
+    token.current=undefined
+    setUser(undefined);fail(reason);setBusy(false);disconnect()
+    if(auth)void accountRequest('logout',auth).catch(()=>{})
+  }
+  async function update(credentials?:Credentials){
+    const pending=++version.current
+    setBusy(true);fail('')
+    const auth=token.current
+    try{
+      const action=credentials?(credentials.code?'activate':'login'):auth?'status':'config'
+      const data=await accountRequest(action,auth,credentials)
+      if(pending!==version.current){
+        if(credentials&&data.token)void accountRequest('logout',data.token).catch(()=>{})
+        return
+      }
+      if(action==='config'){
+        if(typeof data.required!=='boolean')throw Error('Unable to check account requirements.')
+        requireLogin(data.required)
+        return
+      }
+      if(data.required===false){requireLogin(false);logout();return}
+      const {id,username,expires,grants}=data
+      if(!Array.isArray(grants)||!Number.isSafeInteger(expires)||expires<=Date.now()||
+        (credentials&&typeof data.token!=='string'))throw Error('Invalid account response.')
+      if(credentials)token.current=data.token
+      setUser({id,username,expires,grants})
+    }catch(e){
+      if(pending!==version.current)return
+      if(e instanceof Expired)return logout(e.message)
+      fail(e instanceof Error?e.message:'Unable to check account access.')
+    }finally{if(pending===version.current)setBusy(false)}
+  }
+  useEffect(()=>{
+    void update()
+    const clear=()=>logout()
+    window.addEventListener('pagehide',clear)
+    return ()=>{window.removeEventListener('pagehide',clear);clear()}
+  },[])
+  useEffect(()=>{
+    if(!user)return
+    const expiry=window.setTimeout(()=>logout('Session expired. Sign in again.'),user.expires-Date.now())
+    const refresh=window.setInterval(()=>{if(!document.hidden&&token.current)void update()},60000)
+    return ()=>{clearTimeout(expiry);clearInterval(refresh)}
+  },[user])
+  const canPair=!!(required&&user&&user.expires>Date.now()&&user.grants.length)
+  return {account:{required,user,error,busy,update,logout},authToken:token.current,canPair}
+}
+
+export type WorldAccountState=ReturnType<typeof useAccount>['account']
 export function liveSnapshot(rows:LiveProp[]){
   if(!Array.isArray(rows)||rows.length>500)throw Error('Invalid live layer.')
   const doc=snapshot(form('WSNP',form('0001',form('NODS'),chunk('OTNL',ints(0)))))
@@ -39,19 +116,29 @@ export function useWorldServer(){
     }
     setGrant(undefined);setCode('');setConnecting(false);fail(message)
   }
-  useEffect(()=>()=>disconnect(),[])
+  const accountState=useAccount(disconnect)
   function connect(){
     if(socket.current)throw Error('A session is already open.')
+    if(!accountState.canPair)throw Error('Sign in with an assigned server before pairing.')
     const url=new URL('/live/world',location.href)
     url.protocol=location.protocol==='https:'?'wss:':'ws:'
     const ws=socket.current=new WebSocket(url)
     fail('');setConnecting(true)
-    ws.onclose=()=>{if(socket.current===ws)disconnect('Session closed or expired. Pair again to reconnect.')}
+    ws.onopen=()=>{
+      if(socket.current===ws&&accountState.account.required)
+        ws.send(JSON.stringify({type:'authenticate',token:accountState.authToken}))
+    }
+    const ended=(message:string)=>{
+      if(socket.current!==ws)return
+      disconnect(message)
+      if(accountState.authToken)void accountState.account.update()
+    }
+    ws.onclose=()=>ended('Session closed or expired. Pair again to reconnect.')
     ws.onmessage=event=>{
       if(socket.current!==ws)return
       try{
         const msg=JSON.parse(event.data)
-        if(msg.type==='error')return disconnect(msg.message)
+        if(msg.type==='error')return ended(msg.message)
         if(msg.type==='pair')return setCode(msg.code)
         if(msg.type==='verified'){
           const {host,engine,planet,write,agents,expires}=msg
@@ -69,7 +156,7 @@ export function useWorldServer(){
     }
     return {pending:true,instructions:'The operator must approve the code displayed in World Builder.'}
   }
-  function call(type:'load'|'save',agent:boolean,payload?:{objects:LiveProp[],revision:string}){
+  function call(type:'load'|'save',agent:boolean,payload?:{objects:LiveProp[],revision:string},commandId?:string){
     const ws=socket.current
     if(!grant||!ws||ws.readyState!==1||grant.expires<=Date.now())throw Error('Pair a private server first.')
     if(agent&&!grant.agents)throw Error('The operator did not grant agent access.')
@@ -79,10 +166,10 @@ export function useWorldServer(){
     return new Promise<Result>((accept,reject)=>{
       const timer=window.setTimeout(()=>disconnect('Server request timed out.'),35000)
       request.current={id,accept,reject,timer}
-      ws.send(JSON.stringify({type,id,agent,...payload}))
+      ws.send(JSON.stringify({type,id,agent,commandId:agent?commandId:undefined,...payload}))
     })
   }
-  function draft(action:string,agent:boolean,bytes:Uint8Array){
+  function draft(action:string,agent:boolean,bytes:Uint8Array,commandId?:string){
     const ws=socket.current
     if(!grant?.auditing||!ws||ws.readyState!==1)return
     const {roots}=snapshot(bytes)
@@ -90,7 +177,11 @@ export function useWorldServer(){
     const objects:LiveProp[]=Array.from(roots,([id,{asset,position,q}])=>({
       id,asset,position:position.toArray(),q:[q.w,q.x,-q.y,-q.z]
     }))
-    ws.send(JSON.stringify({type:'edit',agent,action,objects}))
+    ws.send(JSON.stringify({type:'edit',agent,commandId:agent?commandId:undefined,action,objects}))
   }
-  return {grant,code,error,connecting,connect,disconnect,call,draft}
+  function regionEdit(action:string,ids:string[],commandId?:string){
+    const ws=socket.current
+    if(grant?.auditing&&ws?.readyState===1)ws.send(JSON.stringify({type:'regionEdit',action,ids,agent:!!commandId,commandId}))
+  }
+  return {grant,code,error,connecting,connect,disconnect,call,draft,regionEdit,...accountState}
 }

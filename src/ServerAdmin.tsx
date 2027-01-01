@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {
   ArrowRight, ArrowUpRight, Ban, BookOpen, Check, ChevronLeft, ChevronRight, ClipboardCopy,
-  History, Inbox, KeyRound, LogOut, Plus, RefreshCw, Search, Server, ShieldCheck, X
+  History, Inbox, KeyRound, LogOut, Plus, RefreshCw, Search, Server, ShieldCheck, Users, X
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './serverAdmin.css'
@@ -13,10 +13,17 @@ type Verified=Profile & {write:boolean,agents:boolean,verifiedAt:number,online:b
 type Pending=Profile & {created:number,dnsName:string,dnsValue:string}
 type Status={admin:string,servers:Verified[],requests:Pending[]}
 type Session={token:string,status:Status}
+type Grant={serverId:string,write:boolean,agents:boolean}
+type Account={id:string,username:string,active:boolean,disabled:boolean,grants:Grant[]}
+type Activation={username:string,code:string,expires:number}
+type AccountPanel={action:'createUser'}|{action:'activation',result:Activation}
+  |{action:'manage'|'resetUser'|'setDisabled',user:Account}
+  |{action:'grantUser'|'revokeUser',user:Account,grant?:Grant}
 type Prop={id:number,asset:string,position:number[],q:number[]}
-type RecordEntry={id:number,at:number,actor:string,identity:string,host:string,engine:string,planet:string,
+type RecordEntry={id:number,at:number,actor:string,identity:string,username?:string,agentId?:string,host:string,engine:string,planet:string,
   action:string,detail:string,previous?:string,revision?:string,changes?:{before?:Prop,after?:Prop}[]}
 type Audit={events:RecordEntry[],more:boolean}
+type Filters={host?:string,username?:string,agentId?:string,actor?:string}
 type Panel={action:'submit'}|{action:'approve'|'deny',item:Pending}|{action:'inspect'|'revoke'|'permissions',item:Verified}|{action:'event',item:RecordEntry}
 type Body=Record<string,unknown>
 const engines={core3:'Core3',source:'SWG Source',bevy:'Bevy'}
@@ -115,6 +122,8 @@ function Details({event}:{event:RecordEntry}){
     <dl>
       <dt>Time</dt><dd>{new Date(event.at).toISOString()}</dd>
       <dt>Actor</dt><dd>{event.actor} · {event.identity}</dd>
+      {event.username&&<><dt>Account</dt><dd>{event.username}</dd></>}
+      {event.agentId&&<><dt>Agent ID</dt><dd><code>{event.agentId}</code></dd></>}
       {event.host&&<><dt>Server</dt><dd>{[event.host,event.engine,event.planet].filter(Boolean).join(' · ')}</dd></>}
       {event.previous&&<><dt>Previous revision</dt><dd><code>{event.previous}</code></dd></>}
       {event.revision&&<><dt>Revision</dt><dd><code>{event.revision}</code></dd></>}
@@ -127,21 +136,175 @@ function Details({event}:{event:RecordEntry}){
   </>
 }
 
+type OpenAccount=(panel?:AccountPanel)=>void
+
+function Accounts({users,query,search,busy,open}:{
+  users:Account[],query:string,search:(q:string)=>void,busy:boolean,open:OpenAccount
+}){
+  const visible=users.filter(u=>u.username.includes(query.trim().toLowerCase()))
+  return <>
+    <div className="sa-filter">
+      <div className="sa-input"><Search/><input type="search" placeholder="Search by username" aria-label="Filter users"
+        value={query} onChange={e=>search(e.target.value)}/></div>
+      <small>{users.length} {users.length===1?'account':'accounts'}</small>
+    </div>
+    {!visible.length&&<div className="sa-empty">
+      <Users/><h2>{query?'No matching users':'No user accounts'}</h2>
+      <p>{query?'Try another username.':'Create an account, send the activation code privately and grant access to a verified server.'}</p>
+    </div>}
+    {visible.map(user=><div className="sa-row" key={user.id}>
+      <strong>{user.username}</strong>
+      <div><span className={'sa-tag '+(user.disabled?'expired':user.active?'verified':'pending')}>
+        {user.disabled?'Disabled':user.active?'Active':'Awaiting activation'}
+      </span></div>
+      <div>{user.grants.length} server {user.grants.length===1?'grant':'grants'}</div>
+      <div className="sa-actions"><button disabled={busy} onClick={()=>open({action:'manage',user})}>Manage</button></div>
+    </div>)}
+  </>
+}
+
+function ActivationCode({result}:{result:Activation}){
+  const [reveal,setReveal]=useState(false)
+  const [feedback,setFeedback]=useState('')
+  async function copy(){
+    try{await navigator.clipboard.writeText(result.code);setFeedback('Copied')}
+    catch{setFeedback('Select and copy the code manually.')}
+  }
+  return <>
+    <strong>{result.username}</strong>
+    <p>Send this one-time code privately. It expires on {date(result.expires)}. You cannot retrieve it after closing this window.</p>
+    <label>Activation code<input type={reveal?'text':'password'} value={result.code} readOnly autoComplete="off" spellCheck={false}
+      onFocus={e=>e.currentTarget.select()}/></label>
+    <div className="sa-token">
+      <button type="button" onClick={()=>setReveal(!reveal)}>{reveal?'Hide':'Show'}</button>
+      <button type="button" onClick={()=>void copy()}><ClipboardCopy/>Copy code</button>
+      {feedback&&<small role="status">{feedback}</small>}
+    </div>
+    <p>The user sets a password in <a target="_blank" rel="noreferrer" href={studioUrl('world')}>World Builder <ArrowUpRight/></a> under Live server.</p>
+  </>
+}
+
+function AccountDialog({panel,servers,open,submit,busy,error,notice,history}:{
+  panel:AccountPanel,servers:Verified[],open:OpenAccount,submit:(payload:Body)=>void,busy:boolean,
+  error:ReactNode,notice:string,history:(filters:Filters)=>void
+}){
+  const {action}=panel
+  const user='user' in panel?panel.user:undefined
+  const grant='grant' in panel?panel.grant:undefined
+  const available=servers.filter(s=>!user?.grants.some(g=>g.serverId===s.id))
+  const [serverId,setServerId]=useState(grant?.serverId??available[0]?.id)
+  const selected=servers.find(s=>s.id===serverId)
+  const labels={
+    createUser:'Create user',activation:'Account activation',manage:'Manage user',resetUser:'Reset password',
+    setDisabled:user?.disabled?'Enable user':'Disable user',revokeUser:'Revoke server access',
+    grantUser:grant?'Edit server access':'Grant server access'
+  }
+  const back=()=>open(user&&action!=='manage'?{action:'manage',user}:undefined)
+  const destructive=action==='resetUser'||action==='revokeUser'||action==='setDisabled'&&!user?.disabled
+  const close=<button type="button" onClick={back} disabled={busy}>Done</button>
+  return <Overlay title={labels[action]} busy={busy} cancel={back}>
+    {user&&<><strong>{user.username}</strong><small>Account ID · {user.id}</small></>}
+    {notice&&<p role="status">{notice}</p>}
+    {action==='manage'?<>
+      <h3>Server access</h3>
+      {panel.user.grants.map(item=>{
+        const server=servers.find(s=>s.id===item.serverId)
+        return <div className="sa-access" key={item.serverId}>
+          <div><strong>{server?.host??'Server unavailable'}</strong>
+            <small>{server?describe(server):item.serverId}</small>
+            <small>{item.write?'Read and write':'Read only'} · Agents {item.agents?'on':'off'}</small>
+          </div>
+          <div className="sa-token">
+            {server&&!panel.user.disabled&&<button disabled={busy} onClick={()=>open({action:'grantUser',user:panel.user,grant:item})}>Edit</button>}
+            <button className="sa-danger" disabled={busy} onClick={()=>open({action:'revokeUser',user:panel.user,grant:item})}>Revoke</button>
+          </div>
+        </div>
+      })}
+      {!servers.length?<p>No verified servers are available.</p>:!panel.user.grants.length&&<p>No servers assigned.</p>}
+      {!!available.length&&!panel.user.disabled&&<button className="sa-primary" disabled={busy} onClick={()=>open({action:'grantUser',user:panel.user})}>
+        <Plus/>Grant server access
+      </button>}
+      <h3>Account controls</h3>
+      <div className="sa-token">
+        {!panel.user.disabled&&<button disabled={busy} onClick={()=>open({action:'resetUser',user:panel.user})}><KeyRound/>
+          {panel.user.active?'Reset password':'Reissue code'}
+        </button>}
+        <button disabled={busy} className={panel.user.disabled?'':'sa-danger'}
+          onClick={()=>open({action:'setDisabled',user:panel.user})}>{panel.user.disabled?'Enable user':'Disable user'}</button>
+      </div>
+      {error}
+      <div className="sa-actions">
+        <button disabled={busy} onClick={()=>history({username:panel.user.username})}><History/>View audit log</button>{close}
+      </div>
+    </>:action==='activation'?<>
+      <ActivationCode result={panel.result}/>{error}
+      <div className="sa-actions">{close}</div>
+    </>:<form onSubmit={e=>{
+      e.preventDefault()
+      const fields=new FormData(e.currentTarget)
+      if(action==='createUser')return submit({action,username:String(fields.get('username')).trim()})
+      const payload:Body={action,id:panel.user.id,reason:String(fields.get('reason')).trim()}
+      if(action==='setDisabled')payload.disabled=!panel.user.disabled
+      if(action==='revokeUser'||action==='grantUser')payload.serverId=serverId
+      if(action==='grantUser'){
+        payload.write=fields.has('write')
+        payload.agents=fields.has('agents')
+      }
+      submit(payload)
+    }}>
+      {action==='createUser'?<>
+        <label>Username<input autoComplete="off" required type="text" name="username" minLength={3} maxLength={32}
+          pattern="[A-Za-z0-9_.\-]{3,32}" placeholder="e.g. alex"/></label>
+        <p>Use 3–32 letters, numbers, underscores, dots or hyphens. Usernames are saved in lowercase. New users have no server access.</p>
+      </>:<>
+        {action==='grantUser'&&<>
+          {grant?<p>{selected?.host} · {selected&&describe(selected)}</p>:<label>Verified server
+            <select required value={serverId} onChange={e=>setServerId(e.target.value)}>
+              {available.map(s=><option key={s.id} value={s.id}>{s.host} · {describe(s)}</option>)}
+            </select></label>}
+          {selected&&<div key={serverId}>
+            <p>Access includes reading this server. Server permissions limit the available options.</p>
+            <label><input type="checkbox" name="write" disabled={!selected.write} defaultChecked={selected.write&&grant?.write}/>Allow writes</label>
+            <label><input type="checkbox" name="agents" disabled={!selected.agents} defaultChecked={selected.agents&&grant?.agents}/>Allow agents</label>
+          </div>}
+          {grant&&<p className="sa-warning">Changing permissions ends this user’s session on the server.</p>}
+        </>}
+        {action==='revokeUser'&&<p className="sa-warning">This ends access to {selected?.host??serverId} for {panel.user.username} and their agents.</p>}
+        {action==='resetUser'&&<p className="sa-warning">This ends active sessions, invalidates the previous password and issues a new activation code.</p>}
+        {action==='setDisabled'&&<p className="sa-warning">{panel.user.disabled?
+          'This restores existing grants. If the account has no password, reissue an activation code after enabling it.':
+          'This signs the user out, invalidates unused codes and suspends access to all servers. Grants are preserved.'}</p>}
+        <label>Reason<input type="text" name="reason" required pattern=".*\S.*" maxLength={240} placeholder="Recorded in the audit log"/></label>
+      </>}
+      {error}
+      <div className="sa-actions">
+        <button type="button" onClick={back} disabled={busy}>Cancel</button>
+        <button type="submit" className={destructive?'sa-danger':'sa-primary'} disabled={busy||action==='grantUser'&&!selected}>
+          {busy?'Saving…':action==='grantUser'&&grant?'Save access':action==='resetUser'?'Issue new code':labels[action]}
+        </button>
+      </div>
+    </form>}
+  </Overlay>
+}
+
 function Dashboard({session,logout}:{session:Session,logout:(reason?:string)=>void}){
   const [status,setStatus]=useState(session.status)
-  const [tab,setTab]=useState<'servers'|'requests'|'audit'>('servers')
+  const [tab,setTab]=useState<'servers'|'requests'|'users'|'audit'>('servers')
+  const [users,setUsers]=useState<Account[]>([])
+  const [accountPanel,setAccountPanel]=useState<AccountPanel>()
   const [query,setQuery]=useState('')
   const [panel,show]=useState<Panel>()
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
   const [audit,setAudit]=useState<Audit>({events:[],more:false})
-  const [host,setHost]=useState('')
-  const [actor,setActor]=useState('')
+  const [filters,setFilters]=useState<Filters>({})
+  const [applied,setApplied]=useState<Filters>({})
   const [cursors,setCursors]=useState<number[]>([])
   const servers=status.servers.filter(item=>item.expires>Date.now())
   const api=<T,>(body:Body)=>request<T>(session.token,body)
   const open=(p?:Panel)=>{setError('');setNotice('');show(p)}
+  const account=(p?:AccountPanel)=>{setError('');setNotice('');setAccountPanel(p)}
   async function run(task:()=>Promise<void>){
     if(busy)return
     setBusy(true);setError('');setNotice('')
@@ -151,17 +314,42 @@ function Dashboard({session,logout}:{session:Session,logout:(reason?:string)=>vo
       else setError(message(e))
     }finally{setBusy(false)}
   }
-  function history(filterHost='',filterActor='',pages:number[]=[]){
+  function history(filter:Filters={},pages:number[]=[]){
     void run(async()=>{
-      const data=await api<Audit>({action:'audit',host:filterHost.trim()||undefined,actor:filterActor||undefined,before:pages.at(-1)})
-      setHost(filterHost);setActor(filterActor);setAudit(data);setCursors(pages);show(undefined);setTab('audit')
+      const data=await api<Audit>({action:'audit',host:filter.host?.trim()||undefined,actor:filter.actor||undefined,
+        username:filter.username?.trim()||undefined,agentId:filter.agentId?.trim()||undefined,before:pages.at(-1)})
+      setFilters(filter);setApplied(filter);setAudit(data);setCursors(pages)
+      setAccountPanel(undefined);show(undefined);setTab('audit')
     })
   }
-  function refresh(section:'requests'|'servers'){
+  async function loadAccounts(){
+    const [state,data]=await Promise.all([api<Status>({action:'status'}),api<{users:Account[]}>({action:'users'})])
+    setStatus(state);setUsers(data.users)
+    return data.users
+  }
+  function refresh(section:'requests'|'servers'|'users'){
     void run(async()=>{
-      setStatus(await api<Status>({action:'status'}))
+      if(section==='users')await loadAccounts()
+      else setStatus(await api<Status>({action:'status'}))
       if(tab!==section)setQuery('')
       setTab(section)
+    })
+  }
+  function manage(payload:Body){
+    void run(async()=>{
+      if(payload.action==='createUser'||payload.action==='resetUser'){
+        const result=await api<Activation>(payload)
+        // Show the one-use code even if the subsequent list refresh fails.
+        setAccountPanel({action:'activation',result})
+        setQuery('')
+        await loadAccounts()
+        return
+      }
+      await api(payload)
+      setAccountPanel(undefined)
+      const user=(await loadAccounts()).find(item=>item.id===payload.id)
+      if(user)setAccountPanel({action:'manage',user})
+      setNotice(payload.action==='revokeUser'?'Server access revoked.':payload.action==='grantUser'?'Server access saved.':payload.disabled?'User disabled.':'User enabled.')
     })
   }
   async function submit(form:FormData){
@@ -211,22 +399,28 @@ function Dashboard({session,logout}:{session:Session,logout:(reason?:string)=>vo
     <div className="sa-head">
       <div><div className="sa-kicker">World Builder</div><h1>Server administration</h1></div>
       <div className="sa-actions">
-        <button disabled={busy} onClick={()=>tab==='audit'?history(host,actor):refresh(tab)}><RefreshCw/>Refresh</button>
-        {add}
+        <button disabled={busy} onClick={()=>tab==='audit'?history(filters):refresh(tab)}><RefreshCw/>Refresh</button>
+        {tab==='users'?<button className="sa-primary" disabled={busy} onClick={()=>account({action:'createUser'})}><Plus/>Create user</button>:add}
       </div>
     </div>
     <div className="sa-tabs" role="group" aria-label="Dashboard views">
       <button aria-pressed={tab==='servers'} disabled={busy} onClick={()=>refresh('servers')}><Server/>Verified servers <span>{servers.length}</span></button>
       <button aria-pressed={tab==='requests'} disabled={busy} onClick={()=>refresh('requests')}><Inbox/>Requests <span>{status.requests.length}</span></button>
+      <button aria-pressed={tab==='users'} disabled={busy} onClick={()=>refresh('users')}><Users/>Users</button>
       <button aria-pressed={tab==='audit'} disabled={busy} onClick={()=>history()}><History/>Audit log</button>
     </div>
-    {!panel&&issue}
-    {!panel&&notice&&<p role="status">{notice}</p>}
+    {!panel&&!accountPanel&&issue}
+    {!panel&&!accountPanel&&notice&&<p role="status">{notice}</p>}
     <section className="sa-list" aria-busy={busy}>
-      {tab==='audit'?<>
-        <form className="sa-filter" onSubmit={e=>{e.preventDefault();history(host,actor)}}>
-          <div className="sa-input"><Search/><input type="search" aria-label="Server hostname" placeholder="Exact server hostname" value={host} onChange={e=>setHost(e.target.value)} disabled={busy}/></div>
-          <select aria-label="Actor" disabled={busy} value={actor} onChange={e=>setActor(e.target.value)}>
+      {tab==='users'?<Accounts users={users} query={query} search={setQuery} busy={busy} open={account}/>:tab==='audit'?<>
+        <form className="sa-filter" onSubmit={e=>{e.preventDefault();history(filters)}}>
+          <div className="sa-input"><Search/><input type="search" aria-label="Server hostname" placeholder="Exact server hostname"
+            value={filters.host??''} onChange={e=>setFilters({...filters,host:e.target.value})} disabled={busy}/></div>
+          <div className="sa-input"><Search/><input type="search" aria-label="Audit username" placeholder="Exact username"
+            value={filters.username??''} onChange={e=>setFilters({...filters,username:e.target.value})} disabled={busy}/></div>
+          <div className="sa-input"><Search/><input type="search" aria-label="Agent ID" placeholder="Exact agent ID"
+            value={filters.agentId??''} onChange={e=>setFilters({...filters,agentId:e.target.value})} disabled={busy}/></div>
+          <select aria-label="Actor" disabled={busy} value={filters.actor??''} onChange={e=>setFilters({...filters,actor:e.target.value})}>
             <option value="">All actors</option><option value="user">User</option><option value="agent">Agent</option>
             <option value="admin">Admin</option><option value="system">System</option>
           </select>
@@ -235,13 +429,17 @@ function Dashboard({session,logout}:{session:Session,logout:(reason?:string)=>vo
         {!audit.events.length&&<div className="sa-empty"><History/><h2>No matching events</h2></div>}
         {audit.events.map(event=><button key={event.id} className="sa-event" onClick={()=>open({action:'event',item:event})} disabled={busy}>
           <div><strong>{summarize(event.action)}</strong><small>{date(event.at)}</small></div>
-          <div><span className={'sa-tag '+event.actor}>{event.actor}</span><small>{identityLabel(event.identity)}</small></div>
-          <div><strong>{event.host}</strong><small>{event.detail.split(/ · (?:key|request|grant|prior grant) /)[0]}</small></div><ChevronRight/>
+          <div><span className={'sa-tag '+event.actor}>{event.actor}</span><small>{identityLabel(event.identity)}</small>
+            {event.username&&!event.identity.startsWith(event.username+' · ')&&event.identity!==event.username&&
+              <small>Account · {event.username}</small>}
+            {event.agentId&&<small>Agent ID · {event.agentId}</small>}
+          </div>
+          <div><strong>{event.host||'Account'}</strong><small>{event.detail.split(/ · (?:key|request|grant|prior grant) /)[0]}</small></div><ChevronRight/>
         </button>)}
         {(audit.more||cursors.length>0)&&<div className="sa-pages">
-          <button disabled={busy||!cursors.length} onClick={()=>history(host,actor,cursors.slice(0,-1))}><ChevronLeft/>Newer</button>
+          <button disabled={busy||!cursors.length} onClick={()=>history(applied,cursors.slice(0,-1))}><ChevronLeft/>Newer</button>
           Page {cursors.length+1}
-          <button disabled={busy||!audit.more} onClick={()=>cursor&&history(host,actor,[...cursors,cursor])}>Older<ChevronRight/></button>
+          <button disabled={busy||!audit.more} onClick={()=>cursor&&history(applied,[...cursors,cursor])}>Older<ChevronRight/></button>
         </div>}
       </>:<>
         <div className="sa-filter"><div className="sa-input"><Search/>
@@ -276,6 +474,8 @@ function Dashboard({session,logout}:{session:Session,logout:(reason?:string)=>vo
         })}
       </>}
     </section>
+    {accountPanel&&<AccountDialog key={accountPanel.action} panel={accountPanel} servers={servers}
+      open={account} busy={busy} submit={manage} error={issue} notice={notice} history={history}/>}
     {panel&&<Overlay cancel={()=>open()} busy={busy} key={panel.action}
       title={{submit:'Import request',approve:'Review request',deny:'Deny request',inspect:'Server details',permissions:'Edit permissions',revoke:'Revoke access',event:'Audit details'}[panel.action]}>
       {panel.action==='event'?<Details event={panel.item}/>:<form onSubmit={e=>{
@@ -322,7 +522,7 @@ function Dashboard({session,logout}:{session:Session,logout:(reason?:string)=>vo
         <div className="sa-actions">
           <button type="button" onClick={()=>open()} disabled={busy}>{panel.action==='inspect'?'Done':'Cancel'}</button>
           {panel.action==='inspect'?<>
-            <button type="button" disabled={busy} onClick={()=>history(panel.item.host)}><History/>View audit log</button>
+            <button type="button" disabled={busy} onClick={()=>history({host:panel.item.host})}><History/>View audit log</button>
             <button type="button" disabled={busy} className="sa-primary" onClick={()=>open({action:'permissions',item:panel.item})}>Edit permissions</button>
           </>:
             <button type="submit" disabled={busy} className={panel.action==='revoke'||panel.action==='deny'?'sa-danger':'sa-primary'}>

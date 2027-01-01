@@ -60,7 +60,7 @@ jobs:
       - name: Check the private server dashboard and revocation
         run: |
           node --test tools/world/*.test.mjs
-          SWG_CHECK_ADMIN=1 node tools/world/check.mjs swg-studio:verify
+          node tools/world/check.mjs swg-studio:verify
       - name: Run browser tests against the container
         run: npx playwright test --config deploy/playwright.config.ts
       - name: Check Docker health after browser tests

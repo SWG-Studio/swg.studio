@@ -5,6 +5,7 @@ import {Resolver} from 'node:dns/promises'
 import {isAbsolute} from 'node:path'
 import {enrollment,privateProfile} from './world.mjs'
 import {HttpError} from './relay.mjs'
+import {createAccounts} from './worldAccounts.mjs'
 
 const day=86400000
 const resolver=new Resolver({timeout:2500,tries:2})
@@ -48,8 +49,8 @@ export function openRegistry(path,seed,lookup=name=>resolver.resolveTxt(name)){
     catch(err){db.exec('ROLLBACK');throw err}
   }
   const log=db.prepare('INSERT INTO events(at,actor,identity,host,engine,planet,action,detail,payload) VALUES (?,?,?,?,?,?,?,?,?)')
-  function audit({actor,identity,host,engine,planet,action,detail,revision,previous,changes}){
-    log.run(Date.now(),actor,identity,host,engine,planet,action,detail,JSON.stringify({revision,previous,changes}))
+  function audit({actor,identity,host,engine,planet,action,detail,revision,previous,changes,username,agentId}){
+    log.run(Date.now(),actor,identity,host,engine,planet,action,detail,JSON.stringify({revision,previous,changes,username,agentId}))
   }
   const events=(row,actor,identity,action,detail)=>audit({...row,actor,identity,action,
     detail:detail+' · key '+fingerprint(row.key)+' · '+row.id})
@@ -73,6 +74,7 @@ export function openRegistry(path,seed,lookup=name=>resolver.resolveTxt(name)){
     db.exec('PRAGMA user_version=1')
   })
   const trusted=enrollment(JSON.stringify(records('server')))
+  const accounts=createAccounts({db,audit,trusted})
   const online=new Set()
   let revoke=()=>{}
   const onRevoke=fn=>{revoke=fn}
@@ -83,6 +85,7 @@ export function openRegistry(path,seed,lookup=name=>resolver.resolveTxt(name)){
       for(const item of expired){
         const row=rowData(item)
         events(row,'system','registry',item.kind+'.expired','Expired')
+        if(item.kind==='server')accounts.dropServer(row.key)
         remove(row.id)
       }
     })
@@ -124,7 +127,7 @@ export function openRegistry(path,seed,lookup=name=>resolver.resolveTxt(name)){
     expire()
     return submit(info,null,signature)
   }
-  function history({before=Number.MAX_SAFE_INTEGER,host,actor}){
+  function history({before=Number.MAX_SAFE_INTEGER,host,actor,username,agentId}){
     demand(Number.isSafeInteger(before)&&before>0,'Invalid audit cursor.')
     const params=[before],where=['id < ?']
     if(host){
@@ -135,6 +138,14 @@ export function openRegistry(path,seed,lookup=name=>resolver.resolveTxt(name)){
       demand(['user','agent','admin','system'].includes(actor),'Invalid audit role.')
       where.push('actor = ?');params.push(actor)
     }
+    if(username){
+      demand(typeof username==='string'&&username.length<=32,'Invalid username.')
+      where.push("json_extract(payload,'$.username') = ?");params.push(username.toLowerCase())
+    }
+    if(agentId){
+      demand(typeof agentId==='string'&&agentId.length<=64,'Invalid agent ID.')
+      where.push("json_extract(payload,'$.agentId') = ?");params.push(agentId.toLowerCase())
+    }
     const rows=db.prepare('SELECT * FROM events WHERE '+where.join(' AND ')+' ORDER BY id DESC LIMIT 41').all(...params)
     return {events:rows.slice(0,40).map(({payload,...row})=>({...row,...JSON.parse(payload)})),more:rows.length>40}
   }
@@ -143,6 +154,7 @@ export function openRegistry(path,seed,lookup=name=>resolver.resolveTxt(name)){
     const {action,id}=msg??{}
     if(action==='status')return {admin:name,servers:records('server').map(s=>({...s,online:online.has(s.key)})),requests:records('request')}
     if(action==='audit')return history(msg)
+    if(['users','createUser','resetUser','setDisabled','grantUser','revokeUser'].includes(action))return accounts.admin(name,msg)
     if(action==='submit')return submit(profile(msg.request).info,name)
     demand(['approve','deny','revoke','permissions'].includes(action),'Unknown action.')
     const row=find(id,action==='revoke'||action==='permissions'?'server':'request')
@@ -176,6 +188,7 @@ export function openRegistry(path,seed,lookup=name=>resolver.resolveTxt(name)){
         const grant=enrollment(JSON.stringify([next])).get(row.key)
         demand(grant,'Server authorization expired.',409)
         transaction(()=>{
+          accounts.limitServer(row.key,next.write,next.agents)
           remove(id);insert('server',next)
           events(next,'admin',name,'server.permissions',rights(row)+' → '+rights(next)+' · '+reason+' · prior grant '+id)
         })
@@ -184,6 +197,7 @@ export function openRegistry(path,seed,lookup=name=>resolver.resolveTxt(name)){
         return {ok:true}
       }
       transaction(()=>{
+        if(action==='revoke')accounts.dropServer(row.key)
         remove(id)
         events(row,'admin',name,action==='deny'?'request.denied':'server.revoked',reason)
       })
@@ -191,5 +205,5 @@ export function openRegistry(path,seed,lookup=name=>resolver.resolveTxt(name)){
     }
     return {ok:true}
   }
-  return {request,admin,audit,trusted,online,onRevoke,close(){clearInterval(timer);db.close()}}
+  return {request,admin,audit,accounts,trusted,online,onRevoke,close(){clearInterval(timer);db.close()}}
 }

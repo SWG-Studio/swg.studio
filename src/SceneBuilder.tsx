@@ -53,6 +53,7 @@ function prop(id:number){
 }
 
 export type WorldRegion={agentLocked?:boolean,planet:string,east:number,north:number,data?:Uint8Array,terrain?:Uint8Array,files:File[],
+  audit?:(action:string,ids:string[],commandId?:string)=>void,
   back:(data?:Uint8Array)=>void}
 export default function SceneBuilder({world}:{world?:WorldRegion}){
   const [planet,choose]=useState(world?.planet??'Tatooine'),[point,locate]=useState([world?.east??3470,world?.north??-4884])
@@ -92,21 +93,29 @@ export default function SceneBuilder({world}:{world?:WorldRegion}){
   function reset(next:Placement[]=[],ids:string[]=[]){
     setHistory([]);place(next);focus(expand(next,ids));changeTool(ids.length?'translate':'place')
   }
-  function commit(next:Placement[],ids:string[]){
+  function track(next:Placement[],action:string,commandId?:string){
+    if(!world?.audit)return
+    const after=new Map(next.map(o=>[o.id,o]))
+    const changes=objects.filter(o=>after.get(o.id)!==o).map(o=>o.id)
+    for(const o of next)if(!present.has(o.id))changes.push(o.id)
+    if(changes.length)world.audit(action,changes,commandId)
+  }
+  function commit(next:Placement[],ids:string[],action:string,commandId?:string){
     if(next.some(o=>o.snapshotId!==undefined&&o.scale.some(n=>n!==1)))throw Error('Native snapshot objects have fixed scale.')
     if(next.length>objectLimit)throw Error('A scene supports up to '+objectLimit+' placements.')
+    track(next,action,commandId)
     setHistory(list=>[...list.slice(-49),{objects,selectedIds}])
     place(next);focus(ids);fail('')
   }
-  function add(model:T.Group,point:T.Vector3){
+  function add(model:T.Group,point:T.Vector3,commandId?:string){
     const obj:Placement={id:crypto.randomUUID(),model,name:model.name,asset:model.userData.asset,
       position:[-point.x,point.y,point.z],rotation:[0,0,0],scale:[1,1,1]}
-    commit([...objects,obj],[obj.id])
+    commit([...objects,obj],[obj.id],'place_asset',commandId)
     return record(obj)
   }
   function copyAt(source:Placement,p:T.Vector3){
     const copy:Placement={...source,id:crypto.randomUUID(),group:undefined,position:[-p.x,p.y,p.z]}
-    commit([...objects,copy],[copy.id])
+    commit([...objects,copy],[copy.id],'duplicate_object')
   }
   function find(id:unknown=selection){
     const target=objects.find(o=>o.id===id)
@@ -128,14 +137,14 @@ export default function SceneBuilder({world}:{world?:WorldRegion}){
   function members(o:Placement){
     return selectedIds.includes(o.id)?selectedIds:expand(objects,[o.id])
   }
-  function groupSelection(join:boolean){
+  function groupSelection(join:boolean,commandId?:string){
     if(join?selectedIds.length<2:!objects.some(o=>o.group&&selectedIds.includes(o.id)))
       throw Error(join?'Select at least two objects.':'Select a group first.')
     const group=join?crypto.randomUUID():undefined
-    commit(objects.map(o=>selectedIds.includes(o.id)?{...o,group}:o),selectedIds)
+    commit(objects.map(o=>selectedIds.includes(o.id)?{...o,group}:o),selectedIds,join?'group_objects':'ungroup_objects',commandId)
     return {selectedIds,group:group??null}
   }
-  function snap(terrain:boolean,spacing=gridSize){
+  function snap(terrain:boolean,spacing=gridSize,commandId?:string){
     if(!region||!active)throw Error('Select objects first.')
     if(!Number.isFinite(spacing)||spacing<.01||spacing>128)throw Error('Grid spacing must be 0.01–128 meters.')
     const next=objects.map(o=>{
@@ -144,16 +153,16 @@ export default function SceneBuilder({world}:{world?:WorldRegion}){
       return {...o,...transform({...o,position})}
     })
     if(!terrain)setGrid(spacing)
-    commit(next,selectedIds)
+    commit(next,selectedIds,terrain?'snap_to_terrain':'snap_to_grid',commandId)
     return {placements:next.filter(o=>selectedIds.includes(o.id)).map(record)}
   }
-  function edit(o:Placement,value:Transform){
+  function edit(o:Placement,value:Transform,action='transform',commandId?:string){
     const ids=members(o)
     const next=edited(objects,ids,o,transform(value))
-    commit(next,ids)
+    commit(next,ids,action,commandId)
     return record(next.find(row=>row.id===o.id)!)
   }
-  function duplicate(o:Placement){
+  function duplicate(o:Placement,commandId?:string){
     const groups=new Map<string,string>()
     const copies=members(o).map(id=>{
       const source=find(id),[x,y,z]=source.position
@@ -161,18 +170,19 @@ export default function SceneBuilder({world}:{world?:WorldRegion}){
       return {...source,...transform({...source,position:[x+2,y,z]}),id:crypto.randomUUID(),
         group:source.group?groups.get(source.group):undefined}
     })
-    commit([...objects,...copies],copies.map(c=>c.id))
+    commit([...objects,...copies],copies.map(c=>c.id),'duplicate_object',commandId)
     changeTool('translate')
     return record(copies.at(-1)!)
   }
-  function remove(o:Placement){
+  function remove(o:Placement,commandId?:string){
     const ids=members(o)
-    commit(objects.filter(row=>!ids.includes(row.id)),selectedIds.filter(id=>!ids.includes(id)))
+    commit(objects.filter(row=>!ids.includes(row.id)),selectedIds.filter(id=>!ids.includes(id)),'delete_object',commandId)
     return {deleted:o.id,deletedIds:ids}
   }
-  function undo(){
+  function undo(commandId?:string){
     const previous=history.at(-1)
     if(!previous)throw Error('Nothing to undo.')
+    track(previous.objects,'undo',commandId)
     place(previous.objects);focus(previous.selectedIds);setHistory(history.slice(0,-1))
     return {remaining:previous.objects.length,selection:previous.selectedIds.at(-1)??null}
   }
@@ -579,7 +589,7 @@ export default function SceneBuilder({world}:{world?:WorldRegion}){
       await restore(project)
     }catch(e){fail(String(e))}
   }
-  useWorkspace(async({tool,args})=>{
+  useWorkspace(async({tool,args,id:commandId})=>{
     if(world?.agentLocked)throw Error('Agent access to this private layer is disabled.')
     if(tool==='get_scene')return {
       workspace:world?'World Builder · 3D region':'Editable sandbox',planet,planets,target:point,busy,error,profile:archives?.policy,catalogStatus,
@@ -613,21 +623,21 @@ export default function SceneBuilder({world}:{world?:WorldRegion}){
     if(!region||!view.current)throw Error('Load a region first.')
     if(tool==='get_preview')return {png:picture()}
     if(tool==='save_scene')return saveScene(args.download===true)
-    if(tool==='undo')return undo()
+    if(tool==='undo')return undo(commandId)
     if(tool==='select_object'){
       const id=args.id===undefined?null:find(args.id).id
       return selectObject(id)
     }
     if(tool==='select_objects')return selectMany(args.ids as string[])
-    if(tool==='group_objects'||tool==='ungroup_objects')return groupSelection(tool==='group_objects')
-    if(tool==='snap_to_grid'||tool==='snap_to_terrain')return snap(tool==='snap_to_terrain',args.spacing as number|undefined)
+    if(tool==='group_objects'||tool==='ungroup_objects')return groupSelection(tool==='group_objects',commandId)
+    if(tool==='snap_to_grid'||tool==='snap_to_terrain')return snap(tool==='snap_to_terrain',args.spacing as number|undefined,commandId)
     if(tool==='export_scene')return downloadScene(String(args.format))
-    if(tool==='duplicate_object')return duplicate(find(args.id))
-    if(tool==='delete_object')return remove(find(args.id))
+    if(tool==='duplicate_object')return duplicate(find(args.id),commandId)
+    if(tool==='delete_object')return remove(find(args.id),commandId)
     if(tool==='move_object'||tool==='rotate_object'||tool==='scale_object'){
       const o=find(args.id)
       const key=tool==='move_object'?'position':tool==='rotate_object'?'rotation':'scale'
-      return edit(o,{...o,[key]:args[key]})
+      return edit(o,{...o,[key]:args[key]},tool,commandId)
     }
     if(tool==='place_asset'){
       const asset=resolveAsset(String(args.id))
@@ -639,7 +649,7 @@ export default function SceneBuilder({world}:{world?:WorldRegion}){
       const model=id===undefined?await selectAsset(asset):id<3?(props.current[id]??=prop(id)):models[id-3]
       if(!model)throw Error('Model unavailable.')
       model.name=asset.name
-      return add(model,hit.point)
+      return add(model,hit.point,commandId)
     }
     throw Error('Tool unavailable in the sandbox.')
   })
@@ -703,7 +713,7 @@ export default function SceneBuilder({world}:{world?:WorldRegion}){
           canExport={!!objects.length||!!removed.length} fixedScale={fixedScale}
           tool={fixedScale&&tool==='scale'?'translate':tool} changeTool={changeTool} disabled={!!busy}
           update={value=>attempt(()=>edit(find(),value))} duplicate={()=>attempt(()=>duplicate(find()))}
-          remove={()=>attempt(()=>remove(find()))} canUndo={!!history.length} undo={undo}/>}
+          remove={()=>attempt(()=>remove(find()))} canUndo={!!history.length} undo={()=>undo()}/>}
         <div><select aria-label="Render mode" value={mode} onChange={e=>quality(+e.target.value)}>{modes.map((name,i)=><option key={i} value={i}>{name}</option>)}</select>
         <button disabled={!ready||!region||!!busy} onClick={()=>{
           const a=document.createElement('a')
