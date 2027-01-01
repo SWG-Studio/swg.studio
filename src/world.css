@@ -59,6 +59,28 @@
 .world-center{position:relative}
 .world-start{position:absolute;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,94%);padding:24px;display:grid;gap:14px;background:#132231;border:1px solid #365066;box-shadow:0 14px 44px #0006;border-radius:9px}
 .world-start h2{font-size:18px;text-transform:none;letter-spacing:0;color:#ffe8c2}
+.world-desk dialog.world-snapshots{width:min(900px,95vw);max-height:90dvh;overflow-wrap:anywhere}
+.world-snapshots h2{margin:0;font-size:18px;color:#ffe8c2}
+.world-snapshots p{color:#b7c9de;font-size:13px;line-height:1.5;margin:14px 0}
+.world-snapshots p[role=alert],.world-snapshots summary{color:#ffae81}
+.world-snapshots summary{cursor:pointer;margin-top:14px}
+.world-snapshots p+.world-row{justify-content:flex-start;flex-wrap:wrap}
+.world-desk dialog.world-snapshots:not(:has(.snapshot-list)){width:min(480px,95vw)}
+.snapshot-list{display:grid;gap:4px}
+.snapshot-list>div,.snapshot-list button{display:grid;grid-template-columns:100px repeat(3,minmax(0,1fr)) 16px;gap:10px;padding:11px;text-align:left;width:100%}
+.snapshot-list>div{font-size:11px;color:var(--soft)}
+.snapshot-list span{font-family:monospace}
+.snapshot-list strong,.snapshot-list svg{color:var(--mint)}
+@media(max-width:720px){
+  .snapshot-list>div{display:none}
+  .snapshot-list button{grid-template-columns:minmax(0,1fr) 16px;gap:5px}
+  .snapshot-list span{grid-column:1}
+  .snapshot-list svg{grid-column:2;grid-row:1}
+  .snapshot-list span:before{color:var(--soft);display:inline-block;width:72px}
+  .snapshot-list span:nth-of-type(1):before{content:'Snapshot'}
+  .snapshot-list span:nth-of-type(2):before{content:'Terrain'}
+  .snapshot-list span:nth-of-type(3):before{content:'Map'}
+}
 .world-layout input[type=number]{appearance:textfield;padding:7px 4px;font-size:11px}
 .world-layout input::-webkit-inner-spin-button{appearance:none}
 .world-nodes{font-size:12px;max-height:190px;overflow:auto}

@@ -22,6 +22,8 @@ The launcher provides read-only workspace information. World Builder follows the
 
 ### World Builder
 
+The user can choose **Find snapshots** to scan local TREs and open a planet. After a scan, `get_scene` reports the snapshot path and supplying TRE in `source`. Check `planet` and `terrain` before editing. Folder selection stays local to the browser.
+
 Start with `get_scene`. In the planet map workspace (`world`), positions are **absolute** east, elevation and north. Use `search_world` with an optional template substring or network ID as `query` and paginate by `offset` (60 per page). Inspect a root with `select_object` and its nested cells with `inspect_hierarchy` (100 per page). Supply the returned string `id` or use the current selection.
 
 Use `move_object`, `rotate_object`, `duplicate_object`, `delete_object` and `set_radius` on map roots. Add a shared template with `place_template` using `path` and `position`. The map supports `undo`, `redo` and `export_scene` with `snapshot` or `tre`. The user opens a 3D region and applies its changes to the map. Recheck `get_scene` after a view change. Regional tools use **relative** coordinates.

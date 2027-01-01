@@ -20,7 +20,11 @@ In the editable sandbox, choose an object category or search by item name, file 
 
 ### World Builder
 
-**Open files** accepts a loose `.ws` or `.trn`, a TRE containing the selected planet snapshot or terrain, or a set of local client archives with their profile. Choose the planet before opening an archive. A matching loose `.trn` can supply the 3D terrain. **Start empty** creates a new planet snapshot. Exporting it will replace an entire planet if installed, so open the original world to retain existing content.
+Choose **Scan game folder** and select the folder that directly contains your TREs. You can also use **Find snapshots → Select TREs** to scan specific archives. Studio checks the local TRE directories, skips subfolders and lists each available planet alongside the archive supplying its snapshot, terrain and map. Click a planet to open it. Switch planets from the toolbar without scanning again.
+
+Only `snapshot/<planet>.ws` is required to edit objects. Studio also loads `terrain/<planet>.trn` and `texture/ui_map_<planet>.dds` when available. Keep the rest of the client archives selected for 3D models and textures. The scan uses 3D Studio’s patch order for standalone TREs. For a custom load order or TOC-based client, choose the planet first and use **Open files** with the archives, profile and any required TOCs.
+
+**Open files** also accepts a loose `.ws` or `.trn`, or a TRE containing the selected planet snapshot or terrain. **Start empty** creates a new planet snapshot. Exporting it will replace an entire planet if installed, so open the original world to retain existing content.
 
 - Search by template or network ID, filter by layer, and select a row to frame it. Click empty space to center the map. Pan by dragging the background, zoom with the wheel and press **F** to frame the selection. The center square marks the 128 m region.
 - Drag a selected point to move it or use the inspector for absolute coordinates, rotation and visibility radius. Inspect nested cells and contents under their parent. Use a shared template path to place a root. Ctrl/Cmd+D duplicates, Delete removes, Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes.

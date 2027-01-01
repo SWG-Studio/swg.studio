@@ -3,6 +3,8 @@ import * as T from 'three/webgpu'
 import {Map as MapIcon,Box,FolderOpen,Undo2,Redo2,Download,Layers,Focus,Search,Copy,Trash2,Plus} from 'lucide-react'
 import SceneBuilder from './SceneBuilder'
 import {WorldMap,type MapView} from './WorldMap'
+import {WorldSnapshots,type SnapshotScan} from './WorldSnapshots'
+import {decodeDds} from './npc/dds'
 import {TerrainPanel} from './TerrainPanel'
 import {terrainFile,type Heights,type Brush} from './terrainEdit'
 import {connect,terrainSampler} from './sceneArchive'
@@ -10,7 +12,7 @@ import {snapshot,type SnapshotRoot} from './sceneExport'
 import {orientation} from './sceneEdit'
 import {planets,type Triple} from './sceneProject'
 import {form,chunk,ints} from './swg'
-import {buildTre,readTre,treFile} from './tre'
+import {buildTre,readTre,treFile,type Tre,type TreEntry} from './tre'
 import {useWorkspace} from './workspaceBridge'
 import {engines,liveSnapshot,useWorldServer,type LiveProp} from './worldServer'
 import {studioUrl} from './links'
@@ -19,6 +21,10 @@ import './world.css'
 type Frame={data:Uint8Array,selection?:number,terrain?:Uint8Array,terrainChanged?:boolean}
 const empty=()=>form('WSNP',form('0001',form('NODS'),chunk('OTNL',ints(0))))
 const limit=16*1024*1024
+function readWorldEntry({tre,entry}:{tre:Tre,entry:TreEntry}){
+  if(Math.max(entry.length,entry.stored)>limit)throw Error(entry.path+' exceeds 16 MB.')
+  return treFile(tre,entry)
+}
 const clamp=(n:number)=>Math.max(-8192,Math.min(8192,n))
 const initial={east:0,north:0,zoom:.9}
 const title=(path:string)=>path.split('/').at(-1)!.replace(/^shared_/,'').replace(/\.iff$/,'').replaceAll('_',' ')
@@ -39,7 +45,10 @@ function field(label:string,value:number,set:(n:number)=>void){
 }
 
 export default function WorldBuilder(){
-  const [planet,choose]=useState('Tatooine'),[files,mount]=useState<File[]>([])
+  const [planet,choose]=useState('Tatooine')
+  const [archives,mount]=useState<File[]|SnapshotScan>([])
+  const scan=Array.isArray(archives)?undefined:archives
+  const files=Array.isArray(archives)?archives:archives.volumes
   const [terrainMode,showTerrain]=useState(false)
   const [sample,setSample]=useState<Heights>()
   const sampler=useRef<Promise<Heights>|null>(null)
@@ -52,6 +61,7 @@ export default function WorldBuilder(){
   const [template,setTemplate]=useState(''),[error,fail]=useState(''),[busy,report]=useState('')
   const [source,setSource]=useState('Untitled')
   const input=useRef<HTMLInputElement>(null)
+  const folder=useRef<HTMLInputElement>(null)
   const server=useWorldServer(),grant=server.grant
   const [serverPanel,panel]=useState(false)
   const [linked,link]=useState<{grant:NonNullable<typeof grant>,revision:string,templates:string[],saved:Uint8Array}>()
@@ -181,7 +191,8 @@ export default function WorldBuilder(){
       return {count:result.count,revision:result.revision}
     }finally{report('')}
   }
-  async function open(list:File[],target=planet){
+  async function open(input:File[]|SnapshotScan,target=planet){
+    const list=Array.isArray(input)?input:input.volumes
     if(!list.length)return
     if(past.length&&!confirm('Replace this world and its unsaved edits?'))return
     report('Opening world…');fail('')
@@ -196,17 +207,21 @@ export default function WorldBuilder(){
       const world=planets.find(p=>p.toLowerCase()===name?.toLowerCase())??target
       const path='snapshot/'+world.toLowerCase()+'.ws'
       const terrainPath='terrain/'+world.toLowerCase()+'.trn'
+      const found=Array.isArray(input)?undefined:input.worlds.get(world)
       let heights:Uint8Array|undefined=trn?new Uint8Array(await trn.arrayBuffer()):undefined
       let bytes:Uint8Array|undefined=loose?new Uint8Array(await loose.arrayBuffer()):undefined
-      if(game.length===1&&/\.tre$/i.test(game[0].name)){
+      if(found){
+        bytes=await readWorldEntry(found.snapshot)
+        if(found.terrain)try{heights=await readWorldEntry(found.terrain)}
+        catch{fail('Snapshot loaded. Could not read terrain from '+found.terrain.archive+'.')}
+      }else if(game.length===1&&/\.tre$/i.test(game[0].name)){
         const tre=await readTre(game[0],{filter:n=>[path,terrainPath].includes(n.toLowerCase()),skipDigests:true})
         for(const entry of tre.entries){
-          if(entry.length>limit)throw Error('Archived world file exceeds 16 MB.')
-          if(entry.path.toLowerCase()===path)bytes??=Uint8Array.from(await treFile(tre,entry))
-          else heights??=Uint8Array.from(await treFile(tre,entry))
+          if(entry.path.toLowerCase()===path)bytes??=await readWorldEntry({tre,entry})
+          else heights??=await readWorldEntry({tre,entry})
         }
       }
-      if(game.length&&(!bytes||!heights)&&!(game.length===1&&(bytes||heights))){
+      if(!found&&game.length&&(!bytes||!heights)&&!(game.length===1&&(bytes||heights))){
         reader=await connect(game)
         if(!bytes)bytes=await reader.read(path).catch(()=>undefined)
         if(!heights)heights=await reader.read(terrainPath).catch(()=>undefined)
@@ -219,8 +234,9 @@ export default function WorldBuilder(){
         }
       }
       if(bytes||world!==planet){
-        reset(bytes??empty(),bytes?(loose?.name??path):'Untitled',world)
-        mount(game)
+        const label=found?path+' · '+found.snapshot.archive:loose?.name??path
+        reset(bytes??empty(),bytes?label:'Untitled',world)
+        mount(Array.isArray(input)?game:input)
       }
       if(heights){
         if(!bytes&&world===planet){history([]);redo([])}
@@ -228,9 +244,9 @@ export default function WorldBuilder(){
         setFrame(f=>({...f,terrain:heights,terrainChanged:false}))
         showTerrain(!bytes)
       }
-      if(game.length)try{
-        reader??=await connect(game)
-        const tile=await reader.map(world.toLowerCase())
+      if(game.length&&(!found||found.map))try{
+        const tile=found?.map?decodeDds(await readWorldEntry(found.map)):
+          await (reader??=await connect(game)).map(world.toLowerCase())
         const canvas=document.createElement('canvas')
         canvas.width=tile.width;canvas.height=tile.height
         canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(tile.rgba),tile.width,tile.height),0,0)
@@ -257,7 +273,7 @@ export default function WorldBuilder(){
   }
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
-      if(region||busy||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
+      if(region||busy||document.querySelector('dialog[open]')||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
       if(e.key==='Delete'&&active)attempt(()=>edit('delete_object'))
       if(e.key.toLowerCase()==='f'&&active&&!e.ctrlKey&&!e.metaKey)select(selection,true)
       if(!e.ctrlKey&&!e.metaKey)return
@@ -337,9 +353,10 @@ export default function WorldBuilder(){
       <h1><Layers size={19}/> World Builder</h1>
       <select aria-label="World planet" value={planet} disabled={!!busy} onChange={e=>{
         const target=e.target.value
-        if(files.length)void open(files,target)
+        if(files.length)void open(archives,target)
         else if(!past.length||confirm('Start a new world?'))reset(empty(),'Untitled',target)
-      }}>{planets.map(p=><option key={p}>{p}</option>)}</select>
+      }}>{planets.map(p=><option key={p} disabled={scan&&!scan.worlds.has(p)}>{p}</option>)}</select>
+      <WorldSnapshots folder={folder} busy={!!busy} active={scan} open={open}/>
       <input type="file" hidden multiple ref={input} aria-label="World files" accept=".ws,.tre,.toc,.cfg,.json,.trn"
         onChange={e=>{void open(Array.from(e.target.files??[]));e.target.value=''}}/>
       <button disabled={!!busy} onClick={()=>input.current?.click()}><FolderOpen/>Open files</button>
@@ -404,9 +421,10 @@ export default function WorldBuilder(){
         </div>
         {blank&&!terrain&&<section className="world-start">
           <Layers size={28}/><h2>Open a world</h2>
-          <p>Select a .ws file or your planet’s TRE archives. Include a matching .trn to use local terrain in 3D.</p>
+          <p>Scan your game folder to find planet snapshots, terrain and maps in local TREs.</p>
+          <button className="accent" onClick={()=>folder.current?.click()}><FolderOpen/>Scan game folder</button>
           <div className="world-row">
-            <button className="accent" onClick={()=>input.current?.click()}>Browse files</button>
+            <button onClick={()=>input.current?.click()}>Browse files</button>
             <button onClick={()=>reset(empty(),'New world',planet)}>Start empty</button>
           </div>
         </section>}
