@@ -22,6 +22,8 @@ In the editable sandbox, choose an object category or search by item name, file 
 
 Choose **Scan game folder** and select the folder that directly contains your TREs. You can also use **Find snapshots → Select TREs** to scan specific archives. Studio checks the local TRE directories, skips subfolders and lists each available planet alongside the archive supplying its snapshot, terrain and map. Click a planet to open it. Switch planets from the toolbar without scanning again.
 
+After you open a planet from a game folder, World Builder remembers the folder and planet in this browser. On your next visit it reopens the original snapshot automatically if the browser still grants access. Otherwise choose **Reconnect** or reselect the folder. Studio checks filenames, sizes and modification times and reuses the index for unchanged archives. **Find snapshots → Forget folder** clears the saved reference and index without closing your current world. Save edits before leaving the page. The index contains no game files or unsaved edits.
+
 Only `snapshot/<planet>.ws` is required to edit objects. Studio also loads `terrain/<planet>.trn` and `texture/ui_map_<planet>.dds` when available. Keep the rest of the client archives selected for 3D models and textures. The scan uses 3D Studio’s patch order for standalone TREs. For a custom load order or TOC-based client, choose the planet first and use **Open files** with the archives, profile and any required TOCs.
 
 **Open files** also accepts a loose `.ws` or `.trn`, or a TRE containing the selected planet snapshot or terrain. **Start empty** creates a new planet snapshot. Exporting it will replace an entire planet if installed, so open the original world to retain existing content.

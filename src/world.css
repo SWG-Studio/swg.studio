@@ -64,6 +64,7 @@
 .world-snapshots p{color:#b7c9de;font-size:13px;line-height:1.5;margin:14px 0}
 .world-snapshots p[role=alert],.world-snapshots summary{color:#ffae81}
 .world-snapshots summary{cursor:pointer;margin-top:14px}
+.world-snapshots .remembered{border-top:1px solid var(--edge);margin-top:14px;padding-top:12px;color:var(--soft);flex-wrap:wrap}
 .world-snapshots p+.world-row{justify-content:flex-start;flex-wrap:wrap}
 .world-desk dialog.world-snapshots:not(:has(.snapshot-list)){width:min(480px,95vw)}
 .snapshot-list{display:grid;gap:4px}

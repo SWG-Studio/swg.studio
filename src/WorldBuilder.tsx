@@ -3,7 +3,8 @@ import * as T from 'three/webgpu'
 import {Map as MapIcon,Box,FolderOpen,Undo2,Redo2,Download,Layers,Focus,Search,Copy,Trash2,Plus} from 'lucide-react'
 import SceneBuilder from './SceneBuilder'
 import {WorldMap,type MapView} from './WorldMap'
-import {WorldSnapshots,type SnapshotScan} from './WorldSnapshots'
+import {useWorldSnapshots} from './WorldSnapshots'
+import type {SnapshotScan} from './worldFolder'
 import {decodeDds} from './npc/dds'
 import {TerrainPanel} from './TerrainPanel'
 import {terrainFile,type Heights,type Brush} from './terrainEdit'
@@ -59,10 +60,10 @@ export default function WorldBuilder(){
   const [view,setView]=useState<MapView>(initial),[region,enter]=useState(false)
   const [grid,showGrid]=useState(true),[labels,showLabels]=useState(true)
   const [query,search]=useState(''),[page,browse]=useState(0),[filter,category]=useState('all')
-  const [template,setTemplate]=useState(''),[error,fail]=useState(''),[busy,report]=useState('')
+  const [template,setTemplate]=useState(''),[error,fail]=useState(''),[busy,report]=useState('Checking for a saved folder…')
   const [source,setSource]=useState('Untitled')
   const input=useRef<HTMLInputElement>(null)
-  const folder=useRef<HTMLInputElement>(null)
+  const {finder,last,reconnect,pickFolder,remember}=useWorldSnapshots({busy:!!busy,report,fail,choose,open})
   const server=useWorldServer(),grant=server.grant
   useAgentAccount(server.authToken)
   const [serverPanel,panel]=useState(false)
@@ -252,6 +253,7 @@ export default function WorldBuilder(){
         setFrame(f=>({...f,terrain:heights,terrainChanged:false}))
         showTerrain(!bytes)
       }
+      if(!Array.isArray(input))await remember(input,world)
       if(game.length&&(!found||found.map))try{
         const tile=found?.map?decodeDds(await readWorldEntry(found.map)):
           await (reader??=await connect(game)).map(world.toLowerCase())
@@ -364,7 +366,7 @@ export default function WorldBuilder(){
         if(files.length)void open(archives,target)
         else if(!past.length||confirm('Start a new world?'))reset(empty(),'Untitled',target)
       }}>{planets.map(p=><option key={p} disabled={scan&&!scan.worlds.has(p)}>{p}</option>)}</select>
-      <WorldSnapshots folder={folder} busy={!!busy} active={scan} open={open}/>
+      {finder}
       <input type="file" hidden multiple ref={input} aria-label="World files" accept=".ws,.tre,.toc,.cfg,.json,.trn"
         onChange={e=>{void open(Array.from(e.target.files??[]));e.target.value=''}}/>
       <button disabled={!!busy} onClick={()=>input.current?.click()}><FolderOpen/>Open files</button>
@@ -430,8 +432,14 @@ export default function WorldBuilder(){
         </div>
         {blank&&!terrain&&<section className="world-start">
           <Layers size={28}/><h2>Open a world</h2>
-          <p>Scan your game folder to find planet snapshots, terrain and maps in local TREs.</p>
-          <button className="accent" onClick={()=>folder.current?.click()}><FolderOpen/>Scan game folder</button>
+          {busy?<p role="status">{busy}</p>:last?<>
+            <p>Last world · {last.folder.name} / {last.planet}</p>
+            <button className="accent" onClick={reconnect}><FolderOpen/>{last.folder.handle?'Reconnect to '+last.planet:'Reselect '+last.folder.name}</button>
+            <button onClick={pickFolder}>Choose another folder</button>
+          </>:<>
+            <p>Scan your game folder to find planet snapshots, terrain and maps in local TREs.</p>
+            <button className="accent" onClick={pickFolder}><FolderOpen/>Scan game folder</button>
+          </>}
           <div className="world-row">
             <button onClick={()=>input.current?.click()}>Browse files</button>
             <button onClick={()=>reset(empty(),'New world',planet)}>Start empty</button>

@@ -33,8 +33,11 @@ export const treKey = (path: string) => pathOk(path) ? trePath(path) : ''
 
 /** Hold File handles and offsets. No body, texture or audio data is read until requested. */
 export type TreLocation = { tre: Tre, entry: TreEntry, archive: string }
+// A filtered directory retains patch deletions, but never the File or its payloads.
+export type TreDirectories = Map<string, {size:number, lastModified:number, version:string, entries:TreEntry[]}>
 export async function indexTreDirectories(files: Iterable<File>, options: {
-  paths?: ReadonlySet<string>, progress?: (done: number, total: number, name: string) => void, signal?: AbortSignal
+  paths?: ReadonlySet<string>, cached?: TreDirectories,
+  progress?: (done: number, total: number, name: string) => void, signal?: AbortSignal
 } = {}) {
   const { paths, progress, signal } = options
   const selected = mergeVolumes([], Array.from(files).filter(f => /\.tre$/i.test(f.name))).sort((a, b) => priority(a) - priority(b))
@@ -42,12 +45,16 @@ export async function indexTreDirectories(files: Iterable<File>, options: {
   if (selected.length > 512) throw Error('Choose up to 512 TRE archives at once.')
   const archives: string[] = [], warnings: string[] = [], volumes: File[] = []
   const index = new Map<string, TreLocation>()
+  const directories: TreDirectories = new Map()
   let total = 0
   for (const [i, file] of selected.entries()) {
     signal?.throwIfAborted()
     progress?.(i, selected.length, file.name)
     let tre: Tre
-    try {
+    const cached = paths && options.cached?.get(file.name)
+    if (cached && cached.size === file.size && cached.lastModified === file.lastModified) {
+      tre = { blob: file, version: cached.version, entries: cached.entries, filtered: true }
+    } else try {
       const header = new DataView(await file.slice(0, 36).arrayBuffer())
       if (header.byteLength < 36) throw Error('Incomplete TRE header.')
       if (header.getUint32(0) === 0x45455254 && header.getUint32(4) === 0x36303030)
@@ -61,6 +68,9 @@ export async function indexTreDirectories(files: Iterable<File>, options: {
       warnings.push(file.name + ' — ' + (e instanceof Error ? e.message : String(e)))
       continue
     }
+    if (paths) directories.set(file.name, {
+      size: file.size, lastModified: file.lastModified, version: tre.version, entries: tre.entries
+    })
     total += tre.entries.length
     if (total > 1_000_000) throw Error('Choose fewer TRE archives. The index supports one million entries.')
     archives.push(file.name); volumes.push(file)
@@ -79,5 +89,5 @@ export async function indexTreDirectories(files: Iterable<File>, options: {
   signal?.throwIfAborted()
   progress?.(selected.length, selected.length, selected.at(-1)!.name)
   if (!archives.length) throw Error(warnings[0] ?? 'No readable TRE archives.')
-  return { index, volumes, archives, warnings }
+  return { index, volumes, archives, warnings, directories }
 }

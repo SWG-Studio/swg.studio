@@ -65,3 +65,110 @@ test('an empty patch entry hides the original snapshot even when selected first'
   await dialog.getByRole('button',{name:'Close'}).click()
   await expect(page.getByRole('button',{name:'Start empty'})).toBeVisible()
 })
+
+test('reselect a folder in browsers without persistent handles and reuse the saved index',async({page,baseURL},info)=>{
+  const folder=info.outputPath('client')
+  await mkdir(folder,{recursive:true})
+  await archive(join(folder,'base.tre'),{'snapshot/naboo.ws':world('tower')})
+  await page.addInitScript(()=>Object.defineProperty(window,'showDirectoryPicker',{value:undefined}))
+  await page.goto(baseURL!.replace('3d.localhost','world.localhost'))
+  await page.getByLabel('World game folder').setInputFiles(folder)
+  await page.getByRole('button',{name:'Open Naboo'}).click()
+  await expect(page.getByRole('button',{name:'Save .ws'})).toBeEnabled()
+  await page.reload()
+  await expect(page.getByLabel('World planet')).toHaveValue('Naboo')
+  await page.evaluate(()=>{
+    const slice=File.prototype.slice
+    File.prototype.slice=function(start,end,type){
+      if(!start)throw Error('Unexpected directory read')
+      return slice.call(this,start,end,type)
+    }
+  })
+  const picking=page.waitForEvent('filechooser')
+  await page.getByRole('button',{name:'Reselect client'}).click()
+  await (await picking).setFiles(folder)
+  await expect(page.locator('.tree button')).toHaveText([/tower/])
+})
+
+test('remember the game folder and last planet, detect new patches and forget the folder',async({page,baseURL})=>{
+  // Use a real, serializable directory handle in the isolated browser origin.
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,'showDirectoryPicker',{value:async()=>{
+      const root=await navigator.storage.getDirectory()
+      return root.getDirectoryHandle('client')
+    }})
+    const slice=File.prototype.slice
+    File.prototype.slice=function(start,end,type){
+      if(!start&&this.name.endsWith('.tre'))document.documentElement.dataset.treHeader=this.name
+      return slice.call(this,start,end,type)
+    }
+  })
+  await page.goto(baseURL!.replace('3d.localhost','world.localhost'))
+  async function install(name:string,entries:Record<string,Uint8Array>){
+    const {blob}=await buildTre(entries)
+    await page.evaluate(async({name,bytes})=>{
+      const root=await navigator.storage.getDirectory()
+      const folder=await root.getDirectoryHandle('client',{create:true})
+      const file=await folder.getFileHandle(name,{create:true})
+      const stream=await file.createWritable()
+      await stream.write(new Uint8Array(bytes))
+      await stream.close()
+    },{name,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))})
+  }
+  await install('data_other_00.tre',{'snapshot/naboo.ws':world('tower'),'snapshot/rori.ws':world('outpost')})
+  await page.getByRole('button',{name:'Scan game folder'}).click()
+  await page.getByRole('button',{name:'Open Naboo'}).click()
+  const planet=page.getByLabel('World planet'),objects=page.locator('.tree button')
+  await expect(objects).toHaveText([/tower/])
+  await expect(page.locator('html')).toHaveAttribute('data-tre-header','data_other_00.tre')
+  await planet.selectOption('Rori')
+  await expect(objects).toHaveText([/outpost/])
+  await expect(planet).toBeEnabled()
+  await page.reload()
+  await expect(objects).toHaveText([/outpost/])
+  await expect(planet).toHaveValue('Rori')
+  expect(await page.locator('html').getAttribute('data-tre-header')).toBeNull()
+  await install('patch_14_00.tre',{'snapshot/rori.ws':world('settlement')})
+  await page.reload()
+  await expect(objects).toHaveText([/settlement/])
+  await install('patch_14_00.tre',{'snapshot/rori.ws':world('another_outpost')})
+  await page.reload()
+  await expect(objects).toHaveText([/another outpost/])
+  await page.evaluate(async()=>{
+    const client=await (await navigator.storage.getDirectory()).getDirectoryHandle('client')
+    await client.removeEntry('patch_14_00.tre')
+  })
+  await page.reload()
+  await expect(objects).toHaveText([/outpost/])
+  expect(await page.locator('html').getAttribute('data-tre-header')).toBeNull()
+  await install('data_other_00.tre',{'snapshot/naboo.ws':world('tower')})
+  await page.reload()
+  await expect(page.getByRole('dialog',{name:'World snapshots'})).toContainText('Rori is unavailable')
+  await page.getByRole('button',{name:'Open Naboo'}).click()
+  await expect(page.getByRole('button',{name:'Save .ws'})).toBeEnabled()
+
+  // Only an explicit click should trigger a new read permission request.
+  await page.addInitScript(()=>{
+    Object.defineProperties(FileSystemDirectoryHandle.prototype,{
+      queryPermission:{value:async()=>'prompt'},
+      requestPermission:{value:async()=>{
+        document.documentElement.dataset.asked='yes'
+        return navigator.userActivation.isActive?'granted':'denied'
+      }}
+    })
+  })
+  await page.reload()
+  const reconnect=page.getByRole('button',{name:'Reconnect to Naboo'})
+  await expect(reconnect).toBeVisible()
+  expect(await page.locator('html').getAttribute('data-asked')).toBeNull()
+  await reconnect.click()
+  await expect(objects).toHaveText([/tower/])
+  await expect(page.locator('html')).toHaveAttribute('data-asked','yes')
+  await page.getByRole('button',{name:'Find snapshots'}).click()
+  const forget=page.getByRole('button',{name:'Forget folder'})
+  await forget.click()
+  await expect(forget).toBeHidden()
+  await page.reload()
+  await expect(page.getByRole('button',{name:'Start empty'})).toBeEnabled()
+  await expect(objects).toHaveCount(0)
+})
